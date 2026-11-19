@@ -27,6 +27,7 @@ INSTALLED_APPS = [
 
 AUTH_USER_MODEL = "cuentas.Usuario"
 LOGIN_REDIRECT_URL = "cuentas:inicio"
+LOGOUT_REDIRECT_URL = "login"
 
 # Axes debe ir antes del backend normal de Django.
 AUTHENTICATION_BACKENDS = [
