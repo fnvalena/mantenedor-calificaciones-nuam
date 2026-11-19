@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Usuarios</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 1rem;
+            font-family: Arial, sans-serif;
+            color: #18323d;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .acciones {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .boton {
+            display: inline-block;
+            padding: 0.7rem 1rem;
+            border: 0;
+            border-radius: 4px;
+            background: #24566b;
+            color: white;
+            font: inherit;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .boton:hover {
+            background: #183f50;
+        }
+
+        .boton-desactivar {
+            background: #a83232;
+        }
+
+        .boton-desactivar:hover {
+            background: #7d2222;
+        }
+
+        .mensajes {
+            padding-left: 1.5rem;
+        }
+
+        .tabla-contenedor {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+        }
+
+        caption {
+            margin-bottom: 0.5rem;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        th,
+        td {
+            padding: 0.75rem;
+            border-bottom: 1px solid #ccd5d9;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #24566b;
+            color: white;
+        }
+
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        select {
+            max-width: 100%;
+            padding: 0.5rem;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 0.75rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Usuarios</h1>
+        <p>Consulta y administra las cuentas registradas en el sistema.</p>
+
+        {% if messages %}
+            <ul class="mensajes" aria-live="polite">
+                {% for message in messages %}
+                    <li>{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <nav class="acciones" aria-label="Acciones de usuarios">
+            <a class="boton" href="{% url 'cuentas:crear_usuario' %}">
+                Crear cuenta
+            </a>
+            <a href="{% url 'cuentas:inicio' %}">Volver al inicio</a>
+        </nav>
+
+        <div class="tabla-contenedor">
+            <table>
+                <caption>Listado de cuentas</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Usuario</th>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Correo</th>
+                        <th scope="col">Rol actual</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Cambiar rol</th>
+                        <th scope="col">Acción</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for usuario in usuarios %}
+                        {% with rol_actual=usuario.groups.first %}
+                            <tr>
+                                <td>{{ usuario.username }}</td>
+                                <td>
+                                    {{ usuario.get_full_name|default:usuario.username }}
+                                </td>
+                                <td>{{ usuario.email|default:"Sin correo" }}</td>
+                                <td>
+                                    {% for grupo in usuario.groups.all %}
+                                        {{ grupo.name }}{% if not forloop.last %}, {% endif %}
+                                    {% empty %}
+                                        Sin rol
+                                    {% endfor %}
+                                </td>
+                                <td>
+                                    {% if usuario.is_active %}
+                                        Activa
+                                    {% else %}
+                                        Desactivada
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if usuario.pk != request.user.pk and not usuario.is_superuser %}
+                                        <form
+                                            method="post"
+                                            action="{% url 'cuentas:cambiar_rol_usuario' usuario.pk %}"
+                                        >
+                                            {% csrf_token %}
+
+                                            <label for="rol-{{ usuario.pk }}">
+                                                Rol:
+                                            </label>
+
+                                            <select
+                                                id="rol-{{ usuario.pk }}"
+                                                name="rol"
+                                                required
+                                            >
+                                                <option
+                                                    value=""
+                                                    disabled
+                                                    {% if not rol_actual %}selected{% endif %}
+                                                >
+                                                    Selecciona un rol
+                                                </option>
+
+                                                {% for grupo in grupos %}
+                                                    <option
+                                                        value="{{ grupo.pk }}"
+                                                        {% if rol_actual and grupo.pk == rol_actual.pk %}selected{% endif %}
+                                                    >
+                                                        {{ grupo.name }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+
+                                            <button class="boton" type="submit">
+                                                Guardar rol
+                                            </button>
+                                        </form>
+                                    {% else %}
+                                        No disponible
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if usuario.pk != request.user.pk and not usuario.is_superuser %}
+                                        <form
+                                            method="post"
+                                            action="{% url 'cuentas:cambiar_estado_usuario' usuario.pk %}"
+                                        >
+                                            {% csrf_token %}
+
+                                            {% if usuario.is_active %}
+                                                <button
+                                                    class="boton boton-desactivar"
+                                                    type="submit"
+                                                >
+                                                    Desactivar
+                                                </button>
+                                            {% else %}
+                                                <button class="boton" type="submit">
+                                                    Activar
+                                                </button>
+                                            {% endif %}
+                                        </form>
+                                    {% else %}
+                                        No disponible
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endwith %}
+                    {% empty %}
+                        <tr>
+                            <td colspan="7">No hay usuarios registrados.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </main>
+</body>
+</html>
