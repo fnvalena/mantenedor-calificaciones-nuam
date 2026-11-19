@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "cuentas",
     "auditoria",
     "cargas",
+    "calificaciones",
     "axes",
 ]
 

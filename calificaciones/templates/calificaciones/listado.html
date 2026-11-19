@@ -1,0 +1,20 @@
+{% extends "calificaciones/base.html" %}
+{% block contenido %}
+<h1>Calificaciones tributarias</h1>
+<p class="ayuda">Tus calificaciones prevalecen sobre las de la Bolsa para el mismo evento. La información de la Bolsa es de solo lectura.</p>
+<form method="get" class="tarjeta">
+  {{ form.non_field_errors }}
+  <div class="campos">{% for campo in form %}<div>{{ campo.label_tag }}{{ campo }}{{ campo.errors }}</div>{% endfor %}</div>
+  <div class="acciones"><button type="submit">Buscar</button><a href="{% url 'calificaciones:buscar' %}">Limpiar filtros</a></div>
+</form>
+<p><a class="boton" href="{% url 'calificaciones:crear' %}">Ingresar calificación</a></p>
+<div class="tarjeta tabla" tabindex="0" role="region" aria-label="Resultados, desplázate horizontalmente para ver todos los factores">
+<table>
+<caption>Resultados · {{ pagina.paginator.count }} calificaciones</caption>
+<thead><tr><th>Instrumento</th><th>Mercado</th><th>Ejercicio</th><th>Fecha de pago</th><th>Secuencia</th><th>Fuente</th><th>Última modificación</th><th>Acciones</th>{% for c in columnas %}<th>Factor {{ c }}</th>{% endfor %}</tr></thead>
+<tbody>{% for registro, factores in filas %}
+<tr><td>{{ registro.instrumento }}</td><td>{{ registro.instrumento.mercado }}</td><td>{{ registro.ejercicio|stringformat:"d" }}</td><td>{{ registro.fecha_pago|date:"d/m/Y" }}</td><td>{{ registro.secuencia_evento|stringformat:"d" }}</td><td>{{ registro.get_origen_display }}</td><td>{{ registro.ultima_modificacion|date:"d/m/Y H:i" }}</td><td>{% if registro.corredor_id %}<a href="{% url 'calificaciones:editar' registro.pk %}">Modificar</a> · <a href="{% url 'calificaciones:eliminar' registro.pk %}">Eliminar</a>{% else %}Solo lectura{% endif %}</td>{% for factor in factores %}<td>{% if factor != None %}{{ factor|floatformat:"8u" }}{% else %}—{% endif %}</td>{% endfor %}</tr>
+{% empty %}<tr><td colspan="38">Sin resultados.</td></tr>{% endfor %}</tbody>
+</table></div>
+<nav class="acciones" aria-label="Paginación">{% if pagina.has_previous %}<a href="?{{ filtros }}&amp;page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}<span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>{% if pagina.has_next %}<a href="?{{ filtros }}&amp;page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}</nav>
+{% endblock %}

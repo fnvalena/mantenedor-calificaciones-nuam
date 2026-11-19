@@ -1,0 +1,6 @@
+{% extends "calificaciones/base.html" %}
+{% block contenido %}
+<h1>Eliminar calificación</h1>
+<section class="tarjeta"><p>Confirma la eliminación de {{ registro.instrumento }}, ejercicio {{ registro.ejercicio|stringformat:"d" }}, secuencia {{ registro.secuencia_evento|stringformat:"d" }}.</p><p>Los valores anteriores se conservarán en auditoría.</p>
+<form method="post">{% csrf_token %}<div class="acciones"><button type="submit">Confirmar eliminación</button><a href="{% url 'calificaciones:buscar' %}">Cancelar</a></div></form></section>
+{% endblock %}

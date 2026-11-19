@@ -1,0 +1,18 @@
+{% extends "calificaciones/base.html" %}
+{% block contenido %}
+<h1>{% if registro %}Modificar{% else %}Ingresar{% endif %} calificación</h1>
+<form method="post" class="tarjeta">
+{% csrf_token %}{{ form.non_field_errors }}
+<div class="campos">{% for campo in form.cabecera %}<div>{{ campo.label_tag }}{{ campo }}{{ campo.errors }}</div>{% endfor %}</div>
+<h2>Montos y factores</h2>
+<p class="ayuda">Selecciona montos para calcular las columnas 8 a 19 con su suma como divisor, o ingresa directamente los factores. Las columnas 20 a 37 se ingresan como factores. Los campos vacíos se consideran cero.</p>
+<p>{{ form.modo.label_tag }}{{ form.modo }}{{ form.modo.errors }}</p>
+<details open><summary>Montos de las columnas 8 a 19</summary><div class="campos">{% for campo in form.campos_montos %}<div>{{ campo.label_tag }}{{ campo }}{{ campo.errors }}</div>{% endfor %}</div></details>
+<details open><summary>Factores de las columnas 8 a 37</summary><p class="ayuda">En modo montos, los factores 8 a 19 se recalculan al validar.</p><div class="campos">{% for campo in form.campos_factores %}<div>{{ campo.label_tag }}{{ campo }}{{ campo.errors }}</div>{% endfor %}</div></details>
+<div class="acciones"><button name="accion" value="calcular" type="submit">Calcular y revisar</button><a href="{% url 'calificaciones:buscar' %}">Cancelar</a></div>
+{% if vista_previa and not form.errors %}
+<input type="hidden" name="confirmacion" value="{{ confirmacion }}">
+<section aria-label="Vista previa"><h2>Vista previa</h2><p>Revisa los factores antes de confirmar. Al guardar se vuelven a validar todos los datos.</p><div class="tabla"><table><thead><tr><th>Columna</th><th>Factor</th></tr></thead><tbody>{% for columna, factor in vista_previa %}<tr><td>{{ columna }}</td><td>{{ factor|floatformat:"8u" }}</td></tr>{% endfor %}</tbody></table></div><div class="acciones"><button name="accion" value="grabar" type="submit">Confirmar y guardar</button></div></section>
+{% endif %}
+</form>
+{% endblock %}

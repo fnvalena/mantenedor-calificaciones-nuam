@@ -14,6 +14,7 @@ from django.views.generic import RedirectView
 from cuentas.views import IniciarSesionView
 
 urlpatterns = [
+    path("calificaciones/", include("calificaciones.urls")),
     path("", RedirectView.as_view(pattern_name="cuentas:inicio", permanent=False)),
     path("accounts/login/", IniciarSesionView.as_view(), name="login"),
     path("admin/", admin.site.urls),
