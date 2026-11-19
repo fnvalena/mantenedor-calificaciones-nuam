@@ -17,3 +17,13 @@ class UsuarioCreationForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = Usuario
         fields = ("username", "email", "first_name", "last_name")
+
+
+class UsuarioRoleForm(forms.Form):
+    rol = forms.ModelChoiceField(
+        queryset=Group.objects.filter(
+            name__in=("corredor", "administrador")
+        ),
+        label="Rol",
+        empty_label=None,
+    )
