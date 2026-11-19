@@ -8,12 +8,8 @@ class CuentasVistasTests(TestCase):
     def setUp(self):
         Usuario = get_user_model()
 
-        self.grupo_administrador, _ = Group.objects.get_or_create(
-            name="administrador"
-        )
-        self.grupo_corredor, _ = Group.objects.get_or_create(
-            name="corredor"
-        )
+        self.grupo_administrador, _ = Group.objects.get_or_create(name="administrador")
+        self.grupo_corredor, _ = Group.objects.get_or_create(name="corredor")
 
         self.administrador = Usuario.objects.create_user(
             username="admin_prueba",
@@ -39,9 +35,7 @@ class CuentasVistasTests(TestCase):
         self.client.force_login(self.administrador)
 
     def test_administrador_puede_ver_listado(self):
-        respuesta = self.client.get(
-            reverse("cuentas:lista_usuarios")
-        )
+        respuesta = self.client.get(reverse("cuentas:lista_usuarios"))
 
         self.assertEqual(respuesta.status_code, 200)
         self.assertTemplateUsed(
@@ -70,11 +64,7 @@ class CuentasVistasTests(TestCase):
         nueva_cuenta = Usuario.objects.get(username="cuenta_nueva")
 
         self.assertTrue(nueva_cuenta.debe_cambiar_clave)
-        self.assertTrue(
-            nueva_cuenta.groups.filter(
-                pk=self.grupo_corredor.pk
-            ).exists()
-        )
+        self.assertTrue(nueva_cuenta.groups.filter(pk=self.grupo_corredor.pk).exists())
 
     def test_administrador_puede_cambiar_rol(self):
         respuesta = self.client.post(
@@ -87,14 +77,10 @@ class CuentasVistasTests(TestCase):
 
         self.assertEqual(respuesta.status_code, 302)
         self.assertTrue(
-            self.usuario_objetivo.groups.filter(
-                pk=self.grupo_administrador.pk
-            ).exists()
+            self.usuario_objetivo.groups.filter(pk=self.grupo_administrador.pk).exists()
         )
         self.assertFalse(
-            self.usuario_objetivo.groups.filter(
-                pk=self.grupo_corredor.pk
-            ).exists()
+            self.usuario_objetivo.groups.filter(pk=self.grupo_corredor.pk).exists()
         )
 
     def test_administrador_puede_desactivar_y_activar_cuenta(self):
@@ -118,9 +104,7 @@ class CuentasVistasTests(TestCase):
     def test_corredor_no_puede_gestionar_cuentas(self):
         self.client.force_login(self.corredor)
 
-        respuesta_listado = self.client.get(
-            reverse("cuentas:lista_usuarios")
-        )
+        respuesta_listado = self.client.get(reverse("cuentas:lista_usuarios"))
         respuesta_creacion = self.client.post(
             reverse("cuentas:crear_usuario"),
             {},
@@ -165,7 +149,5 @@ class CuentasVistasTests(TestCase):
         self.assertEqual(respuesta_rol.status_code, 302)
         self.assertTrue(self.administrador.is_active)
         self.assertTrue(
-            self.administrador.groups.filter(
-                pk=self.grupo_administrador.pk
-            ).exists()
+            self.administrador.groups.filter(pk=self.grupo_administrador.pk).exists()
         )
