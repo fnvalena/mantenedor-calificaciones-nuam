@@ -34,17 +34,43 @@ def buscar(request):
         datos = form.cleaned_data
         if datos["mercado"]:
             registros = registros.filter(instrumento__mercado=datos["mercado"])
-        if datos["origen"]:
+        if datos["origen"] == "CORREDOR":
+            registros = registros.filter(corredor=request.user)
+        elif datos["origen"]:
             registros = registros.filter(origen=datos["origen"])
         if datos["ejercicio"]:
             registros = registros.filter(ejercicio=datos["ejercicio"])
+        for nombre, _ in form.columnas_tabla:
+            valor = datos.get(f"col_{nombre}")
+            if valor in (None, ""):
+                continue
+            if nombre.startswith("factor_") and nombre != "factor_actualizacion":
+                registros = registros.filter(
+                    factores__num_columna=int(nombre[7:]), factores__factor=valor
+                )
+            elif nombre == "instrumento":
+                registros = registros.filter(instrumento__codigo__icontains=valor)
+            elif nombre == "descripcion":
+                registros = registros.filter(descripcion__icontains=valor)
+            elif nombre == "origen" and valor == "CORREDOR":
+                registros = registros.filter(corredor=request.user)
+            else:
+                registros = registros.filter(
+                    **{nombre: valor == "1" if nombre == "isfut" else valor}
+                )
     else:
         registros = registros.none()
-    pagina = Paginator(registros, 25).get_page(request.GET.get("page"))
+    pagina = Paginator(registros, 8).get_page(request.GET.get("page"))
     filas = []
     for registro in pagina:
         factores = {f.num_columna: f.factor for f in registro.factores.all()}
-        filas.append((registro, [factores.get(c) for c in range(8, 38)]))
+        filas.append(
+            (
+                registro,
+                [factores.get(c) for c in [8, 9, 10]],
+                [factores.get(c) for c in range(11, 38)],
+            )
+        )
     parametros = request.GET.copy()
     parametros.pop("page", None)
     return render(
@@ -75,12 +101,19 @@ def editar(request, pk=None):
     registro = (
         ServicioCalificaciones.propia(request.user, pk) if pk is not None else None
     )
+    continuar = request.method == "POST" and request.POST.get("accion") == "continuar"
+    etapa = "evento" if request.method == "GET" and pk is None else "factores"
     form = CalificacionForm(
-        request.POST if request.method == "POST" else None, instance=registro
+        request.POST if request.method == "POST" else None,
+        instance=registro,
+        solo_evento=continuar,
     )
     vista_previa = None
     confirmacion = None
-    if request.method == "POST" and form.is_valid():
+    valido = form.is_valid() if request.method == "POST" else False
+    if continuar and not valido:
+        etapa = "evento"
+    if request.method == "POST" and valido and not continuar:
         vista_previa = sorted(form.factores.items())
         huella = huella_formulario(request.POST)
         confirmacion = signing.dumps(
@@ -139,6 +172,20 @@ def editar(request, pk=None):
             "registro": registro,
             "vista_previa": vista_previa,
             "confirmacion": confirmacion,
+            "etapa": etapa,
+            "suma_factores": sum(v for c, v in vista_previa if c <= 19)
+            if vista_previa
+            else sum(
+                (form.factores.get(c, 0) for c in range(8, 20))
+                if hasattr(form, "factores")
+                else (
+                    fila.factor
+                    for fila in registro.factores.all()
+                    if fila.num_columna <= 19
+                )
+                if registro
+                else []
+            ),
         },
     )
 

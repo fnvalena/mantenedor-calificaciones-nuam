@@ -42,7 +42,7 @@ python manage.py createsuperuser
 python -m pytest -q --reuse-db
 ```
 
-Para detenerlo: `./scripts/postgres_local.ps1 -Detener`. Escucha solo en `127.0.0.1:5432`; esta conexión local no usa TLS. No es un despliegue de producción. Las claves están protegidas por los permisos de Windows de tu usuario; no deben copiarse a Git. Resultados: **40 pruebas aprobadas en PostgreSQL**, incluidos tipos NUMERIC reales, concurrencia y restricciones del usuario de ejecución. Ver `docs/pruebas-postgresql.md`.
+Para detenerlo: `./scripts/postgres_local.ps1 -Detener`. Escucha solo en `127.0.0.1:5432`; esta conexión local no usa TLS. No es un despliegue de producción. Las claves están protegidas por los permisos de Windows de tu usuario; no deben copiarse a Git. Resultados: **42 pruebas aprobadas en PostgreSQL**, incluidos tipos NUMERIC reales, concurrencia y restricciones del usuario de ejecución. Ver `docs/pruebas-postgresql.md`.
 
 En otro equipo, para usar PostgreSQL 15 o posterior, definir estas variables antes de migrar:
 
@@ -92,6 +92,6 @@ La suite ya se verificó con PostgreSQL real en esta máquina. En otro entorno, 
 - `auditoria/models.py` y sus migraciones: base compartida necesaria para guardar los cambios y eventos de seguridad. La pantalla de consulta es trabajo pendiente de auditoría.
 - `cargas/models.py`: contrato de CargaMasiva para las claves foráneas; CSV, MongoDB y su validación quedan para la rama de cargas.
 
-La plantilla de calificaciones es interna del módulo y sigue la paleta de 3.4.4. Se podrá hacer heredar de la plantilla común cuando Maricel la integre. No se incorporan Copiar, Opciones o Calificación pendiente, que el informe deja sin definición.
+Las templates de calificaciones se cotejaron directamente con el prototipo Figma del informe: listado PC/móvil, ingreso en dos pasos, montos/factores, modificación y eliminación. Se podrá hacer heredar la base interna de la plantilla común cuando Maricel la integre. Copiar, Opciones y Calificación Pendiente se muestran deshabilitados porque el informe deja su lógica sin definir. Ver `docs/cotejo-figma.md`.
 
 Ver `docs/implementacion-reinaldo.md` para la correspondencia con el diseño y las decisiones de integración.

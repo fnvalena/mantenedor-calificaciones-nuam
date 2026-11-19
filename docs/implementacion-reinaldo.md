@@ -39,7 +39,7 @@ El servicio vuelve a comprobar el rol, el propietario, la validez del modelo y l
 - La confirmación de vista previa está firmada, ligada al usuario y a los datos y vence a los quince minutos. Si se modifica un campo hay que volver a calcular.
 - Por dependencia de las claves foráneas y la transacción se incluyen únicamente los modelos base de auditoría y CargaMasiva. Sus futuras ramas deben reutilizar estas tablas, sin crear modelos duplicados. La vista del log, CSV y MongoDB no se implementan aquí.
 - Los logs rechazan UPDATE/DELETE por triggers de base de datos; el despliegue debe además restringir los permisos del rol de ejecución según README.
-- La plantilla interna de calificaciones sigue colores y adaptación de 3.4.4. La plantilla común `templates/base.html` sigue correspondiendo a Maricel; habrá que integrar la herencia cuando exista. No se afirma una comparación visual exacta con los frames de Figma.
+- Las plantillas internas de calificaciones se cotejaron con el prototipo Figma del informe: listado PC/móvil, ingreso del evento, ingreso por montos/factores, modificación y eliminación. La plantilla común `templates/base.html` sigue correspondiendo a Maricel; habrá que integrar la herencia cuando exista. El detalle de correspondencia y las diferencias funcionales justificadas están en `docs/cotejo-figma.md`.
 
 ## Validación y límites
 

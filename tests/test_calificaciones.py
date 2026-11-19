@@ -176,3 +176,49 @@ def test_no_confirma_datos_distintos_a_la_previa(client, corredores, datos_event
     )
     assert client.post("/calificaciones/nueva/", datos).context["form"].errors
     assert not Calificacion.objects.exists()
+
+
+def test_ingreso_separa_datos_evento_y_calculo_sin_guardar(
+    client, corredores, datos_evento
+):
+    client.force_login(corredores[0])
+    respuesta = client.get("/calificaciones/nueva/")
+    assert respuesta.context["etapa"] == "evento"
+    datos = {
+        **datos_evento,
+        "instrumento": datos_evento["instrumento"].pk,
+        "fecha_pago": "2026-11-19",
+        "numero_dividendo": 0,
+        "modo": "montos",
+        "accion": "continuar",
+    }
+    respuesta = client.post("/calificaciones/nueva/", datos)
+    assert not respuesta.context["form"].errors
+    assert respuesta.context["etapa"] == "factores"
+    assert respuesta.context["vista_previa"] is None
+    assert not Calificacion.objects.exists()
+
+
+def test_filtros_por_columna_se_aplican_en_servidor(client, corredores, datos_evento):
+    crear(corredores[0], datos_evento)
+    crear(corredores[1], datos_evento)
+    client.force_login(corredores[0])
+    respuesta = client.get(
+        "/calificaciones/",
+        {
+            "col_instrumento": "NUAM",
+            "col_factor_8": "0.4",
+            "col_factor_9": "0.6",
+            "origen": "CORREDOR",
+        },
+    )
+    assert respuesta.context["pagina"].paginator.count == 1
+    assert (
+        client.get("/calificaciones/", {"col_instrumento": "NOEXISTE"})
+        .context["pagina"]
+        .paginator.count
+        == 0
+    )
+    respuesta = client.get("/calificaciones/", {"col_fecha_pago": "fecha inválida"})
+    assert respuesta.context["form"].errors
+    assert respuesta.context["pagina"].paginator.count == 0

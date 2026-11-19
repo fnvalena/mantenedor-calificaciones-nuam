@@ -1,26 +1,15 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}Calificaciones tributarias{% endblock %} | nuam</title>
-  <style>
-    *{box-sizing:border-box}body{margin:0;background:#FAF7F4;color:#333;font-family:Inter,Arial,sans-serif;font-size:16px}
-    header{background:#fff;border-top:5px solid #EA580C;border-bottom:1px solid #ddd;padding:1rem}header nav{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;max-width:1400px;margin:auto}
-    main{max-width:1400px;margin:1rem auto;padding:1rem}h1,h2{color:#7C2D12}a{color:#9a3412}button,.boton{display:inline-block;background:#C2410C;color:#fff;border:0;border-radius:5px;padding:.75rem 1rem;font:inherit;text-decoration:none;cursor:pointer;min-height:44px}
-    button:hover,.boton:hover{background:#9a3412}button.secundario{background:#7C2D12}input,select,textarea{max-width:100%;width:100%;font:inherit;padding:.6rem;border:1px solid #888;border-radius:4px;min-height:44px}input[type=checkbox]{width:auto}
-    label{display:block;font-weight:600;margin-bottom:.4rem}input:required,select:required{background:#FFF1E0;border-color:#C2410C}:focus-visible{outline:3px solid #EA580C;outline-offset:2px}
-    .tarjeta{background:#fff;padding:1.25rem;border:1px solid #e5d7cc;border-radius:8px;margin-bottom:1rem}.campos{display:grid;grid-template-columns:1fr;gap:1rem}.acciones{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;margin:1rem 0}
-    .tabla{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}caption{text-align:left;padding-bottom:.75rem;font-weight:600}th,td{text-align:left;padding:.75rem;border-bottom:1px solid #ddd}th{background:#F3E3D3}.errorlist,.error{color:#A4161A;background:#FDECEA;padding:1rem 1.5rem}.aviso{padding:1rem;background:#E6F4EA;color:#1E7B3A}.ayuda{line-height:1.6;color:#555}summary{cursor:pointer;font-weight:bold;padding:.75rem 0}
-    @media(min-width:700px){.campos{grid-template-columns:repeat(3,minmax(0,1fr))}main{padding:1.5rem}}
-    @media(max-width:699px){main{padding:.5rem}.acciones>.boton,.acciones>button{width:100%;text-align:center}}
-  </style>
+  <title>{% block titulo %}Calificaciones Tributarias{% endblock %} | nuam</title>
+  <link rel="stylesheet" href="{% static 'calificaciones/nuam.css' %}">
+  <script src="{% static 'calificaciones/nuam.js' %}" defer></script>
 </head>
-<body>
-<header><nav aria-label="Navegación principal"><strong>nuam · Mantenedor tributario</strong><a href="{% url 'calificaciones:buscar' %}">Calificaciones</a><a href="{% url 'cuentas:inicio' %}">Inicio</a><a href="{% url 'cuentas:cambiar_clave' %}">Cambiar contraseña</a><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Cerrar sesión</button></form></nav></header>
-<main>
-{% for message in messages %}<p class="aviso" role="status">{{ message }}</p>{% endfor %}
-{% block contenido %}{% endblock %}
-</main>
+<body class="{% block cuerpo %}{% endblock %}">
+{% block barra %}<header class="barra-superior"><a class="marca" href="{% url 'calificaciones:buscar' %}">nuam</a><details class="sesion"><summary>{{ request.user.username }} · Corredor</summary><nav aria-label="Cuenta"><a href="{% url 'cuentas:inicio' %}">Inicio</a><a href="{% url 'cuentas:cambiar_clave' %}">Cambiar contraseña</a><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Cerrar sesión</button></form></nav></details></header>{% endblock %}
+<main>{% for message in messages %}<p class="aviso" role="status">{{ message }}</p>{% endfor %}{% block contenido %}{% endblock %}</main>
 </body>
 </html>
