@@ -26,7 +26,25 @@ SQLite sirve para desarrollo y pruebas rápidas. Los datos son locales; `db.sqli
 
 ## PostgreSQL y entorno HTTPS
 
-Para usar PostgreSQL 15 o posterior, definir estas variables antes de migrar:
+PostgreSQL **17.12** ya está instalado localmente en este PC, dentro de `%LOCALAPPDATA%/Programs/PostgreSQL-17.12`. La base `nuam` y sus claves privadas están fuera del repositorio. No se creó un servicio de Windows; este comando inicia el servidor cuando hace falta y configura la sesión de PowerShell sin mostrar las claves:
+
+```powershell
+. ./scripts/postgres_local.ps1
+python manage.py runserver
+```
+
+La conexión normal usa `nuam_app`, sin privilegios administrativos. Para migraciones, crear el primer superusuario o ejecutar las pruebas, usar el rol propietario:
+
+```powershell
+. ./scripts/postgres_local.ps1 -Pruebas
+python manage.py migrate
+python manage.py createsuperuser
+python -m pytest -q --reuse-db
+```
+
+Para detenerlo: `./scripts/postgres_local.ps1 -Detener`. Escucha solo en `127.0.0.1:5432`; esta conexión local no usa TLS. No es un despliegue de producción. Las claves están protegidas por los permisos de Windows de tu usuario; no deben copiarse a Git. Resultados: **40 pruebas aprobadas en PostgreSQL**, incluidos tipos NUMERIC reales, concurrencia y restricciones del usuario de ejecución. Ver `docs/pruebas-postgresql.md`.
+
+En otro equipo, para usar PostgreSQL 15 o posterior, definir estas variables antes de migrar:
 
 ```powershell
 $env:POSTGRES_DB = 'nuam'
@@ -63,7 +81,7 @@ python -m ruff format --check .
 
 PU-01 a PU-08 están en `tests/test_calculo.py`. Las pruebas de acceso incluyen bloqueo, expiración configurada, cambio obligatorio, roles, CSRF, cuenta inactiva e inmutabilidad. Las de calificaciones cubren CRUD con auditoría, unicidad, aislamiento entre corredores, Bolsa de solo lectura, prioridad del ajuste propio, vista previa obligatoria y rollback ante una falla de auditoría.
 
-Para verificar con PostgreSQL real, definir las variables anteriores y volver a ejecutar pytest con un usuario de pruebas que pueda crear una base temporal. Las pruebas no sustituyen el despliegue HTTPS, la integración CSV/MongoDB ni las mediciones de rendimiento que corresponden a las otras ramas.
+La suite ya se verificó con PostgreSQL real en esta máquina. En otro entorno, definir las variables anteriores y ejecutar pytest con un usuario de pruebas que pueda crear una base temporal. La prueba del rol restringido requiere además el rol `nuam_app` y su clave en `NUAM_PG_RUNTIME_PASSWORD`; el script local con `-Pruebas` lo configura. Las pruebas no sustituyen el despliegue HTTPS, la integración CSV/MongoDB ni las mediciones de rendimiento que corresponden a las otras ramas.
 
 ## Organización y alcance
 
