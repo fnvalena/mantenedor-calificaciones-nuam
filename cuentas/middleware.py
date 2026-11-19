@@ -7,8 +7,7 @@ class ForzarCambioClaveMiddleware(MiddlewareMixin):
         if (
             request.user.is_authenticated
             and request.user.debe_cambiar_clave
-            and request.resolver_match.url_name
-            not in {"cambiar_clave", "logout"}
+            and request.resolver_match.url_name not in {"cambiar_clave", "logout"}
         ):
             return redirect("cuentas:cambiar_clave")
 
