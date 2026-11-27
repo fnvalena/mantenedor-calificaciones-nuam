@@ -6,26 +6,25 @@ El corredor abre **Carga x Monto** o **Carga x Factor** desde el listado de cali
 
 ## Formato del archivo
 
-Se definió un CSV UTF-8 separado por punto y coma. El mercado y el código deben coincidir con un instrumento del catálogo. Los importes admiten cuatro decimales y los factores ocho. Las columnas numéricas incluidas deben tener un valor en cada fila. La secuencia del corredor empieza en 10001. Ejemplo de montos para un instrumento de prueba llamado NUAM en el mercado Acciones:
+Las dos plantillas descargables usan UTF-8, punto y coma y exactamente 38 columnas. El archivo admite 20.000 filas de datos y 10 MB. El informe deja la estructura propuesta pendiente de confirmación con el profesor. Para esta revisión se adoptó la siguiente correspondencia:
 
-```csv
-mercado;instrumento;ejercicio;fecha_pago;secuencia_evento;monto_8;monto_9
-Acciones;NUAM;2026;2026-11-19;10001;40;60
-Acciones;NUAM;2026;2026-11-19;10002;45;55
-Acciones;NUAM;2026;2026-11-19;10003;25;75
-```
+- 1 a 7: mercado, instrumento, ejercicio, fecha_pago, secuencia_evento, numero_dividendo y descripcion. AC, CF y FM representan Acciones, CFI y Fondos mutuos. Usar un instrumento del catálogo, ejercicio de cuatro dígitos, fecha DD-MM-AAAA y secuencia desde 10001.
+- 8 a 19: monto_8 a monto_19 para calcular factores, o factor_8 a factor_19 para ingresarlos directamente. Los montos admiten cuatro decimales y los factores ocho.
+- 20 a 37: factor_20 a factor_37 en ambos modos.
+- 38: isfut, con valores 0 o 1.
 
-La primera fila produce 0,40000000 y 0,60000000. En modo factores se usan encabezados como `factor_8` y `factor_9`. Los números de fila en los errores empiezan en 1 después del encabezado.
+Todos los encabezados son obligatorios. Las celdas de factores vacías conservan los valores existentes al actualizar. Un cero explícito actualiza la columna a cero. La suma final de los factores 8 a 19 se verifica también cuando hay factores anteriores. La numeración de errores empieza en la primera fila de datos.
 
 ## Configuración y comprobación
 
 1. Instalar `requirements-dev.txt` en el entorno del proyecto y configurar Django y PostgreSQL según el README del grupo. Ejecutar `python manage.py migrate`.
 2. Configurar `MONGODB_URI` con la cadena de conexión de MongoDB y `MONGODB_DB` con la base de destino (por defecto, nuam). Para Atlas se requiere acceso de red y un usuario con acceso a la colección CsvOriginal. Mantener las credenciales en el entorno.
-3. En el despliegue, incluir `deploy/nginx/cargas.conf` dentro del bloque server de Nginx y validar con `nginx -t`. Django admite archivos de hasta 8 MiB.
+3. En el despliegue, incluir `deploy/nginx/cargas.conf` dentro del bloque server de Nginx y validar con `nginx -t`. Django admite archivos de hasta 10 MB.
 4. Ejecutar `python -m pytest tests/test_cargas.py -q -s`. Para probar el repositorio con MongoDB real, definir `NUAM_TEST_MONGO_URI` apuntando al servidor de pruebas. El test crea y elimina una base temporal propia. Sin esa variable usa un sustituto en memoria.
 
 ## Evidencia de pruebas
 
-Se ejecutaron siete pruebas con Django 5.2, PostgreSQL 18 y MongoDB 8.2 locales. PI-01 verificó la vista previa, tres ingresos y la confirmación repetida. PI-02 y PI-04 rechazaron el archivo completo por una fila inválida. PI-03 actualizó el factor de 0,40 a 0,45 y conservó el valor anterior en auditoría. PI-05 verificó el aislamiento entre dos corredores y el requisito de sesión. Una prueba adicional impidió la confirmación al detectar un hash distinto.
+Las 10 pruebas funcionales del módulo y las 16 pruebas del cálculo pasaron con PostgreSQL 18 y MongoDB 8.2 locales. Las regresiones verifican la conservación del factor 20 y su foto de auditoría, la aceptación de 20.000 filas y el rechazo de 20.001, la reversión de CargaMasiva ante un fallo simulado del repositorio Mongo y el rechazo del CSV reducido.
 
-PR-01 procesó **5.000 eventos con dos factores por evento en 3,152 segundos**. La medición incluyó la petición de subida, validación, escritura y lectura de MongoDB, confirmación en PostgreSQL y auditoría. El resultado corresponde a una ejecución local sin latencia de Atlas. La revisión cruzada del plan corresponde a Valentina.
+PR-01 mide desde la subida del archivo hasta la confirmación de 5.000 eventos con dos factores informados en una plantilla de 38 columnas. Incluye MongoDB, PostgreSQL y auditoría. En la versión revisada se midieron 5,433 s y 14,986 s. El criterio de aceptación sigue siendo inferior a 5 s. El test lo exige y comunica por separado el tiempo de vista previa y confirmación para la siguiente revisión.
+La corrida desglosada registró 3,061 s de vista previa y 3,233 s de confirmación, para un total de 6,294 s.

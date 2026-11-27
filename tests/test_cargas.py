@@ -6,11 +6,13 @@ from uuid import uuid4
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from pymongo.errors import AutoReconnect
 
 from auditoria.models import RegistroLog
 from calificaciones.models import Calificacion, CalificacionFactor
 from cargas import repositorio_mongo
 from cargas.models import CargaMasiva
+from servicios.validacion import ValidadorCarga
 
 pytestmark = pytest.mark.django_db
 
@@ -36,12 +38,11 @@ def flujo(client, corredores, datos_evento, monkeypatch):
         monkeypatch.setattr(repositorio_mongo, "coleccion", lambda: Coleccion())
 
     def subir(valores, tipo="factores"):
-        prefijo = "factor" if tipo == "factores" else "monto"
-        lineas = [
-            f"mercado;instrumento;ejercicio;fecha_pago;secuencia_evento;{prefijo}_8;{prefijo}_9"
-        ]
-        for i, (a, b) in enumerate(valores, 10001):
-            lineas.append(f"Acciones;NUAM;2026;2026-11-19;{i};{a};{b}")
+        lineas = [";".join(ValidadorCarga.cabecera(tipo))]
+        for i, valores_fila in enumerate(valores, 10001):
+            fila = ["AC", "NUAM", "2026", "19-11-2026", str(i), "", ""] + [""] * 31
+            fila[7 : 7 + len(valores_fila)] = map(str, valores_fila)
+            lineas.append(";".join(fila))
         archivo = SimpleUploadedFile("prueba.csv", "\n".join(lineas).encode())
         return client.post(reverse("cargas:subir"), {"archivo": archivo, "tipo": tipo})
 
@@ -116,8 +117,59 @@ def test_pr01_cinco_mil(client, flujo):
     subir, _ = flujo
     inicio = time.perf_counter()
     carga = subir([("0.4", "0.6")] * 5000).context["carga"]
+    fin_previa = time.perf_counter()
     confirmar(client, carga)
     duracion = time.perf_counter() - inicio
     assert Calificacion.objects.filter(carga=carga).count() == 5000
-    print(f"PR-01, subida y confirmación: {duracion:.3f} s")
+    print(
+        f"PR-01: previa {fin_previa - inicio:.3f} s; confirmación {duracion - (fin_previa - inicio):.3f} s; total {duracion:.3f} s"
+    )
     assert duracion < 5
+
+
+def test_actualizar_montos_conserva_factor_20(client, flujo):
+    subir, _ = flujo
+    confirmar(client, subir([["0.4", "0.6"] + [""] * 10 + ["0.25"]]).context["carga"])
+    confirmar(client, subir([(45, 55)], "montos").context["carga"])
+    factores = dict(CalificacionFactor.objects.values_list("num_columna", "factor"))
+    assert factores == {8: Decimal("0.45"), 9: Decimal("0.55"), 20: Decimal("0.25")}
+    log = RegistroLog.objects.get(accion="MODIFICACION")
+    for foto in (log.antes, log.despues):
+        assert any(
+            f["columna"] == 20 and Decimal(f["factor"]) == Decimal("0.25")
+            for f in foto["factores"]
+        )
+
+
+def test_tope_de_filas(flujo):
+    subir, _ = flujo
+    assert subir([(1, 0)] * 20000).context["total"] == 20000
+    assert "20.000" in subir([(1, 0)] * 20001).context["error"]
+    assert CargaMasiva.objects.count() == 1
+    assert not Calificacion.objects.exists()
+
+
+def test_mongo_no_deja_referencia_huerfana(flujo, monkeypatch):
+    subir, _ = flujo
+
+    def fallo(*args):
+        raise AutoReconnect("fallo simulado")
+
+    monkeypatch.setattr(repositorio_mongo, "guardar", fallo)
+    assert "MongoDB" in subir([(1, 0)]).context["error"]
+    assert not CargaMasiva.objects.exists()
+    assert not RegistroLog.objects.exists()
+
+
+def test_rechaza_formato_reducido(client, flujo):
+    archivo = SimpleUploadedFile(
+        "c.csv", b"mercado;instrumento;ejercicio;fecha_pago;secuencia_evento;factor_8\n"
+    )
+    respuesta = client.post(
+        reverse("cargas:subir"), {"archivo": archivo, "tipo": "factores"}
+    )
+    assert "38" in respuesta.context["error"]
+    assert not CargaMasiva.objects.exists()
+    for tipo in ("factores", "montos"):
+        plantilla = client.get(reverse("cargas:plantilla", args=[tipo]))
+        assert len(plantilla.content.decode().strip().split(";")) == 38

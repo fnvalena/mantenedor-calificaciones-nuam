@@ -56,7 +56,7 @@ class CalculadoraFactores:
             raise ErrorCalculo("Solo se admiten montos en las columnas 8 a 19.")
         valores = {c: decimal_exacto(montos.get(c, 0)) for c in COLUMNAS_MONTOS}
         for monto in valores.values():
-            if monto >= Decimal("100000000000000") or monto.as_tuple().exponent < -4:
+            if monto >= Decimal(100000000000000) or monto.as_tuple().exponent < -4:
                 raise ErrorCalculo("Los montos admiten 14 enteros y 4 decimales.")
         base = sum(valores.values(), Decimal(0))
         factores = {c: cls.calcular_factor(m, base) for c, m in valores.items()}
@@ -64,14 +64,19 @@ class CalculadoraFactores:
         return factores
 
     @classmethod
-    def validar_factores(cls, factores, *, calculados=False):
+    def validar_factores(cls, factores, *, calculados=False, completar=True):
         if not factores or any(c not in COLUMNAS_FACTORES for c in factores):
             raise ErrorCalculo("Se admiten factores de las columnas 8 a 37.")
-        valores = {c: decimal_exacto(factores.get(c, 0)) for c in COLUMNAS_FACTORES}
+        valores = {c: decimal_exacto(v) for c, v in factores.items()}
         for factor in valores.values():
             if factor > 1 or factor.as_tuple().exponent < -8:
                 raise ErrorCalculo(
                     "Cada factor debe estar entre 0 y 1, con hasta 8 decimales."
                 )
-        cls.validar_suma((valores[c] for c in COLUMNAS_MONTOS), calculados=calculados)
+        cls.validar_suma(
+            (v for c, v in valores.items() if c in COLUMNAS_MONTOS),
+            calculados=calculados,
+        )
+        if completar:
+            valores = {c: valores.get(c, Decimal(0)) for c in COLUMNAS_FACTORES}
         return {c: f.quantize(OCHO_DECIMALES) for c, f in valores.items()}
