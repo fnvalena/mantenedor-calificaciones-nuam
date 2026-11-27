@@ -59,7 +59,7 @@ class ServicioCalificaciones:
         return get_object_or_404(consulta, pk=pk, corredor=usuario)
 
     @staticmethod
-    def foto(registro):
+    def foto(registro, componentes=None):
         return {
             "id": registro.pk,
             "corredor_id": registro.corredor_id,
@@ -84,7 +84,7 @@ class ServicioCalificaciones:
                     "factor": str(f.factor),
                     "monto": str(f.monto) if f.monto is not None else None,
                 }
-                for f in registro.factores.all()
+                for f in (registro.factores.all() if componentes is None else componentes)
             ],
         }
 
