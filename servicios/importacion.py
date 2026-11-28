@@ -57,9 +57,9 @@ def insertar_nuevos(carga, filas):
                 CROSS JOIN LATERAL jsonb_to_recordset(r.factores)
                     AS f(columna int, factor numeric, monto numeric)
             )
-            INSERT INTO log_auditoria (usuario_id, id_registro, accion, forma, valores_antes,
-                valores_despues, carga_id, fecha_hora)
-            SELECT usuario_id, id, 'INGRESO', 'CARGA', NULL, to_jsonb(r),
+            INSERT INTO log_auditoria (usuario_id, corredor_id, id_registro, accion, forma,
+                valores_antes, valores_despues, carga_id, fecha_hora)
+            SELECT usuario_id, corredor_id, id, 'INGRESO', 'CARGA', NULL, to_jsonb(r),
                 %s, ultima_modificacion FROM filas r
         """,
             [
@@ -163,6 +163,7 @@ def importar(carga, filas):
         eventos.append(
             RegistroLog(
                 usuario=usuario,
+                corredor_id=registro.corredor_id,
                 registro_id=registro.pk,
                 accion="MODIFICACION" if antes else "INGRESO",
                 forma="CARGA",

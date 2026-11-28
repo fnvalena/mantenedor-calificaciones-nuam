@@ -9,6 +9,9 @@ from django.db import models
 
 class RegistroLog(models.Model):
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    corredor = models.ForeignKey(
+        "cuentas.Corredor", null=True, blank=True, on_delete=models.PROTECT
+    )
     carga = models.ForeignKey(
         "cargas.CargaMasiva", null=True, blank=True, on_delete=models.PROTECT
     )

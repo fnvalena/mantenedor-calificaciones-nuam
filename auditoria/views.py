@@ -3,24 +3,13 @@ from django.shortcuts import render
 
 from cuentas.permisos import administrador_required, login_required
 
-from .models import LogSeguridad, RegistroLog
+from .consultas import registros_autorizados
+from .models import LogSeguridad
 
 
 @login_required
 def consultar_log(request):
-    es_administrador = (
-        request.user.is_superuser
-        or request.user.groups.filter(name="administrador").exists()
-    )
-
-    registros = RegistroLog.objects.select_related("usuario", "carga").order_by(
-        "-fecha_hora"
-    )
-
-    # Un operador ve los movimientos de su corredor (compartidos entre sus
-    # operadores), no solo los propios; el administrador ve todo.
-    if not es_administrador:
-        registros = registros.filter(usuario__corredor_id=request.user.corredor_id)
+    registros = registros_autorizados(request).order_by("-fecha_hora", "-pk")
 
     accion = request.GET.get("accion")
     if accion:
@@ -34,7 +23,6 @@ def consultar_log(request):
         "auditoria/consultar_log.html",
         {
             "pagina": pagina,
-            "es_administrador": es_administrador,
             "accion_seleccionada": accion or "",
         },
     )

@@ -63,6 +63,8 @@
         <nav aria-label="Módulos">
             {% if es_administrador %}<p><a href="{% url 'cuentas:lista_usuarios' %}">Administrar cuentas</a></p>{% endif %}
             {% if es_corredor %}<p><a href="{% url 'calificaciones:buscar' %}">Calificaciones tributarias</a></p>{% endif %}
+            {% if puede_consultar_log %}<p><a href="{% url 'auditoria:consultar_log' %}">Log de calificaciones</a></p>{% endif %}
+            {% if es_administrador %}<p><a href="{% url 'auditoria:consultar_seguridad' %}">Log de seguridad</a></p>{% endif %}
             <p><a href="{% url 'cuentas:cambiar_clave' %}">Cambiar contraseña</a></p>
         </nav>
 

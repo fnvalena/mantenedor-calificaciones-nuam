@@ -132,6 +132,7 @@ class ServicioCalificaciones:
             fila.save()
         registrar_cambio(
             usuario=usuario,
+            corredor_id=registro.corredor_id,
             registro_id=registro.pk,
             accion="MODIFICACION" if antes else "INGRESO",
             antes=antes,
@@ -146,6 +147,7 @@ class ServicioCalificaciones:
         antes = cls.foto(registro)
         registrar_cambio(
             usuario=usuario,
+            corredor_id=registro.corredor_id,
             registro_id=registro.pk,
             accion="ELIMINACION",
             antes=antes,

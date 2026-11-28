@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views.decorators.http import require_POST
 
+from auditoria.consultas import puede_consultar_log
 from servicios.auditoria import registrar_seguridad
 
 from .forms import LoginForm, UsuarioCreationForm, UsuarioRoleForm
@@ -141,6 +142,7 @@ def inicio(request):
             "es_administrador": request.user.is_superuser
             or request.user.groups.filter(name="administrador").exists(),
             "es_corredor": request.user.groups.filter(name="corredor").exists(),
+            "puede_consultar_log": puede_consultar_log(request.user),
         },
     )
 
