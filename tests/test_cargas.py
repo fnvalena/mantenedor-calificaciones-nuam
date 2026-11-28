@@ -98,6 +98,13 @@ def test_operadores_mismo_corredor_ven_calificaciones_de_carga_del_otro(
     client.force_login(operador_2)
     respuesta = client.get("/calificaciones/", {"origen": "CORREDOR"})
     assert respuesta.context["pagina"].paginator.count == 1
+    evento = RegistroLog.objects.get(carga=carga)
+    assert evento.corredor_id == operador_2.corredor_id
+    assert evento.usuario_id == carga.usuario_id
+    assert evento.usuario_id != operador_2.pk
+
+    respuesta = client.get(reverse("auditoria:consultar_log"))
+    assert list(respuesta.context["pagina"]) == [evento]
 
 
 def confirmar(client, carga):
@@ -136,7 +143,12 @@ def test_pi03_actualizacion(client, flujo):
         confirmar(client, subir([(valor, 0)]).context["carga"])
     assert Calificacion.objects.count() == 1
     assert CalificacionFactor.objects.get(num_columna=8).factor == Decimal("0.45")
+    registro = Calificacion.objects.get()
+    ingreso = RegistroLog.objects.get(accion="INGRESO")
     evento = RegistroLog.objects.get(accion="MODIFICACION")
+    for movimiento in (ingreso, evento):
+        assert movimiento.corredor_id == registro.corredor_id
+        assert movimiento.usuario_id == movimiento.carga.usuario_id
     assert Decimal(evento.antes["factores"][0]["factor"]) == Decimal("0.40")
 
 

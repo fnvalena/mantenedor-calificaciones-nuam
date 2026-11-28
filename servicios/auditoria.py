@@ -19,10 +19,19 @@ def registrar_seguridad(
 
 
 def registrar_cambio(
-    *, usuario, registro_id, accion, antes, despues, forma="MANUAL", carga=None
+    *,
+    usuario,
+    corredor_id,
+    registro_id,
+    accion,
+    antes,
+    despues,
+    forma="MANUAL",
+    carga=None,
 ):
     return RegistroLog.objects.create(
         usuario=usuario,
+        corredor_id=corredor_id,
         registro_id=registro_id,
         accion=accion,
         antes=antes,
