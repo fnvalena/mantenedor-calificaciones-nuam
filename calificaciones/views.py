@@ -35,7 +35,7 @@ def buscar(request):
         if datos["mercado"]:
             registros = registros.filter(instrumento__mercado=datos["mercado"])
         if datos["origen"] == "CORREDOR":
-            registros = registros.filter(corredor=request.user)
+            registros = registros.filter(corredor_id=request.user.corredor_id)
         elif datos["origen"]:
             registros = registros.filter(origen=datos["origen"])
         if datos["ejercicio"]:
@@ -53,7 +53,7 @@ def buscar(request):
             elif nombre == "descripcion":
                 registros = registros.filter(descripcion__icontains=valor)
             elif nombre == "origen" and valor == "CORREDOR":
-                registros = registros.filter(corredor=request.user)
+                registros = registros.filter(corredor_id=request.user.corredor_id)
             else:
                 registros = registros.filter(
                     **{nombre: valor == "1" if nombre == "isfut" else valor}

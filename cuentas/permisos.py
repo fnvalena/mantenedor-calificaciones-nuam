@@ -15,6 +15,10 @@ def requiere_rol(rol):
             # Un superusuario puede gestionar cuentas, pero no saltar el rol corredor.
             if rol == "administrador" and request.user.is_superuser:
                 permitido = True
+            # Un operador con rol "corredor" pero sin corredor asignado no
+            # tiene calificaciones que ver ni compartir con nadie.
+            if rol == "corredor" and request.user.corredor_id is None:
+                permitido = False
             if not permitido:
                 from servicios.auditoria import registrar_seguridad
 

@@ -43,6 +43,26 @@ def test_corredor_solo_ve_sus_propios_registros(client, corredores):
     assert corredor_b.username not in contenido
 
 
+def test_operadores_del_mismo_corredor_ven_el_log_compartido(
+    client, operadores_mismo_corredor
+):
+    operador_1, operador_2 = operadores_mismo_corredor
+    registrar_cambio(
+        usuario=operador_1, registro_id=1, accion="INGRESO", antes=None, despues={}
+    )
+    registrar_cambio(
+        usuario=operador_2, registro_id=2, accion="INGRESO", antes=None, despues={}
+    )
+
+    client.force_login(operador_1)
+    respuesta = client.get("/auditoria/log/")
+
+    assert respuesta.status_code == 200
+    contenido = respuesta.content.decode()
+    assert operador_1.username in contenido
+    assert operador_2.username in contenido
+
+
 def test_administrador_ve_todos_los_registros(client, corredores, administrador):
     corredor_a, corredor_b = corredores
     registrar_cambio(
