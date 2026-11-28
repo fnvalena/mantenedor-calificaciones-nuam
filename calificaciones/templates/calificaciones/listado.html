@@ -38,7 +38,7 @@
   </section>
   <nav class="acciones-listado" aria-label="Acciones de calificaciones">
     <a class="boton" href="{% url 'calificaciones:crear' %}">Ingresar</a><a class="boton" data-accion-seleccion="editar" aria-disabled="true" tabindex="-1">Modificar</a><a class="boton" data-accion-seleccion="eliminar" aria-disabled="true" tabindex="-1">Eliminar</a>
-    <button disabled title="Función pendiente de definición">Copiar</button><button class="secundario" disabled title="Carga de archivos aún no disponible">Carga x Factor</button><button class="secundario" disabled title="Carga de archivos aún no disponible">Carga x Monto</button><button class="secundario opciones" disabled title="Función pendiente de definición">Opciones</button>
+    <button disabled title="Función pendiente de definición">Copiar</button><a class="secundario" href="{% url 'cargas:subir' %}?tipo=factores">Carga x Factor</a><a class="secundario" href="{% url 'cargas:subir' %}?tipo=montos">Carga x Monto</a><button class="secundario opciones" disabled title="Función pendiente de definición">Opciones</button>
   </nav><p class="solo-lectores" id="estado-seleccion" aria-live="polite"></p>
   </div>
 </section>

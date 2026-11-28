@@ -136,6 +136,7 @@
                         <th scope="col">Nombre</th>
                         <th scope="col">Correo</th>
                         <th scope="col">Rol actual</th>
+                        <th scope="col">Corredor</th>
                         <th scope="col">Estado</th>
                         <th scope="col">Cambiar rol</th>
                         <th scope="col">Acción</th>
@@ -158,6 +159,7 @@
                                         Sin rol
                                     {% endfor %}
                                 </td>
+                                <td>{{ usuario.corredor|default:"—" }}</td>
                                 <td>
                                     {% if usuario.is_active %}
                                         Activa
@@ -200,6 +202,26 @@
                                                 {% endfor %}
                                             </select>
 
+                                            <label for="corredor-{{ usuario.pk }}">
+                                                Corredor:
+                                            </label>
+
+                                            <select
+                                                id="corredor-{{ usuario.pk }}"
+                                                name="corredor"
+                                            >
+                                                <option value="">Sin corredor</option>
+
+                                                {% for corredor in corredores %}
+                                                    <option
+                                                        value="{{ corredor.pk }}"
+                                                        {% if usuario.corredor_id == corredor.pk %}selected{% endif %}
+                                                    >
+                                                        {{ corredor.razon_social }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+
                                             <button class="boton" type="submit">
                                                 Guardar rol
                                             </button>
@@ -237,7 +259,7 @@
                         {% endwith %}
                     {% empty %}
                         <tr>
-                            <td colspan="7">No hay usuarios registrados.</td>
+                            <td colspan="8">No hay usuarios registrados.</td>
                         </tr>
                     {% endfor %}
                 </tbody>

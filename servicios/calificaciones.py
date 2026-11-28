@@ -27,14 +27,17 @@ class ServicioCalificaciones:
             not usuario.is_authenticated
             or not usuario.is_active
             or not usuario.groups.filter(name="corredor").exists()
+            or usuario.corredor_id is None
         ):
-            raise PermissionDenied("Solo un corredor puede gestionar calificaciones.")
+            raise PermissionDenied(
+                "Solo un operador con un corredor asignado puede gestionar calificaciones."
+            )
 
     @classmethod
     def buscar(cls, usuario):
         cls.autorizar(usuario)
         propias = Calificacion.objects.filter(
-            corredor=usuario,
+            corredor_id=usuario.corredor_id,
             instrumento_id=OuterRef("instrumento_id"),
             ejercicio=OuterRef("ejercicio"),
             fecha_pago=OuterRef("fecha_pago"),
@@ -43,7 +46,7 @@ class ServicioCalificaciones:
         return (
             Calificacion.objects.annotate(tiene_propia=Exists(propias))
             .filter(
-                Q(corredor=usuario)
+                Q(corredor_id=usuario.corredor_id)
                 | Q(corredor__isnull=True, origen="SISTEMA", tiene_propia=False)
             )
             .select_related("instrumento", "instrumento__mercado")
@@ -56,10 +59,10 @@ class ServicioCalificaciones:
         consulta = Calificacion.objects
         if bloquear:
             consulta = consulta.select_for_update()
-        return get_object_or_404(consulta, pk=pk, corredor=usuario)
+        return get_object_or_404(consulta, pk=pk, corredor_id=usuario.corredor_id)
 
     @staticmethod
-    def foto(registro):
+    def foto(registro, componentes=None):
         return {
             "id": registro.pk,
             "corredor_id": registro.corredor_id,
@@ -84,7 +87,7 @@ class ServicioCalificaciones:
                     "factor": str(f.factor),
                     "monto": str(f.monto) if f.monto is not None else None,
                 }
-                for f in registro.factores.all()
+                for f in (registro.factores.all() if componentes is None else componentes)
             ],
         }
 
@@ -106,7 +109,7 @@ class ServicioCalificaciones:
         registro = (
             cls.propia(usuario, pk, bloquear=True)
             if pk is not None
-            else Calificacion(corredor=usuario)
+            else Calificacion(corredor_id=usuario.corredor_id)
         )
         antes = cls.foto(registro) if registro.pk else None
         for campo in CAMPOS_EDITABLES:
