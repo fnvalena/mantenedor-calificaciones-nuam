@@ -40,7 +40,7 @@ def insertar_nuevos(carga, filas):
             """
             WITH filas AS MATERIALIZED (
                 SELECT nextval(pg_get_serial_sequence('calificacion', 'id')) AS id,
-                    %s::bigint AS corredor_id, 'CARGA'::text AS origen,
+                    %s::bigint AS corredor_id, %s::bigint AS usuario_id, 'CARGA'::text AS origen,
                     statement_timestamp() AS ultima_modificacion, NULL::numeric AS factor_actualizacion,
                     NULL::numeric AS valor_historico, f.*
                 FROM jsonb_to_recordset(%s) AS f(
@@ -59,10 +59,16 @@ def insertar_nuevos(carga, filas):
             )
             INSERT INTO log_auditoria (usuario_id, id_registro, accion, forma, valores_antes,
                 valores_despues, carga_id, fecha_hora)
-            SELECT corredor_id, id, 'INGRESO', 'CARGA', NULL, to_jsonb(r),
+            SELECT usuario_id, id, 'INGRESO', 'CARGA', NULL, to_jsonb(r),
                 %s, ultima_modificacion FROM filas r
         """,
-            [carga.usuario.corredor_id, Jsonb(datos), carga.pk, carga.pk],
+            [
+                carga.usuario.corredor_id,
+                carga.usuario_id,
+                Jsonb(datos),
+                carga.pk,
+                carga.pk,
+            ],
         )
 
 
