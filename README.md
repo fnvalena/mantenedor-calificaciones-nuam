@@ -20,7 +20,7 @@ La clave se configura en cada sesión de PowerShell; para conservar sesiones ent
 
 Entrar a http://127.0.0.1:8000/. El superusuario puede gestionar cuentas en `/cuentas/usuarios/` y los catálogos de instrumentos en `/admin/`. `migrate` crea los roles corredor/administrador, sus permisos y los tres mercados; no inventa instrumentos financieros. Crear al menos un instrumento en Django Admin antes de ingresar calificaciones.
 
-Desde la gestión de cuentas crear un corredor con clave temporal. Ingresar con esa cuenta: debe cambiar su contraseña y después puede abrir `/calificaciones/`. Un administrador no puede consultar calificaciones. Para probar el aislamiento, crear dos corredores y comprobar que cada uno solo ve sus datos y la información pública de la Bolsa.
+Un administrador primero crea la entidad Corredor (RUT y razón social) desde /admin/, y luego crea la cuenta de usuario con rol "corredor" desde la gestión de cuentas, asignándola a ese corredor, con clave temporal. Ingresar con esa cuenta: debe cambiar su contraseña y después puede abrir /calificaciones/
 
 SQLite sirve para desarrollo y pruebas rápidas. Los datos son locales; `db.sqlite3`, `.venv` y los secretos no se versionan.
 
