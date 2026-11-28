@@ -61,6 +61,29 @@ def test_aislamiento_real_y_bolsa_solo_lectura(client, corredores, datos_evento)
     assert list(S.buscar(a)) == [bolsa]
 
 
+def test_operadores_del_mismo_corredor_comparten_calificaciones(
+    client, operadores_mismo_corredor, datos_evento
+):
+    """Corrige la observación del Informe 2: dos operadores (dos Usuario
+    distintos) del MISMO corredor deben ver y poder editar la misma
+    calificación, no solo la que cada uno ingresó."""
+    operador_1, operador_2 = operadores_mismo_corredor
+    registro = crear(operador_1, datos_evento)
+    assert list(S.buscar(operador_2)) == [registro]
+    assert S.propia(operador_2, registro.pk).pk == registro.pk
+    S.guardar(
+        operador_2,
+        datos_evento,
+        modo="factores",
+        factores={8: "0.5", 9: "0.5"},
+        pk=registro.pk,
+    )
+    registro.refresh_from_db()
+    assert registro.factores.get(num_columna=8).factor == Decimal("0.50000000")
+    log = RegistroLog.objects.get(accion="MODIFICACION")
+    assert log.usuario_id == operador_2.pk
+
+
 def test_rollback_si_falla_auditoria(corredores, datos_evento):
     with patch(
         "servicios.calificaciones.registrar_cambio",

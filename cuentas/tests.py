@@ -3,6 +3,8 @@ from django.contrib.auth.models import Group
 from django.test import TestCase
 from django.urls import reverse
 
+from .models import Corredor
+
 
 class CuentasVistasTests(TestCase):
     def setUp(self):
@@ -10,6 +12,9 @@ class CuentasVistasTests(TestCase):
 
         self.grupo_administrador, _ = Group.objects.get_or_create(name="administrador")
         self.grupo_corredor, _ = Group.objects.get_or_create(name="corredor")
+        self.corredor_x = Corredor.objects.create(
+            rut="76111222-3", razon_social="Corredora X"
+        )
 
         self.administrador = Usuario.objects.create_user(
             username="admin_prueba",
@@ -22,6 +27,7 @@ class CuentasVistasTests(TestCase):
             username="corredor_prueba",
             email="corredor_prueba@example.com",
             password="ClaveSegura-2026!",
+            corredor=self.corredor_x,
         )
         self.corredor.groups.add(self.grupo_corredor)
 
@@ -29,6 +35,7 @@ class CuentasVistasTests(TestCase):
             username="usuario_objetivo",
             email="objetivo@example.com",
             password="ClaveSegura-2026!",
+            corredor=self.corredor_x,
         )
         self.usuario_objetivo.groups.add(self.grupo_corredor)
 
@@ -55,6 +62,7 @@ class CuentasVistasTests(TestCase):
                 "password1": "ClaveSegura-2026!",
                 "password2": "ClaveSegura-2026!",
                 "rol": self.grupo_corredor.pk,
+                "corredor": self.corredor_x.pk,
             },
         )
 
@@ -65,6 +73,28 @@ class CuentasVistasTests(TestCase):
 
         self.assertTrue(nueva_cuenta.debe_cambiar_clave)
         self.assertTrue(nueva_cuenta.groups.filter(pk=self.grupo_corredor.pk).exists())
+        self.assertEqual(nueva_cuenta.corredor_id, self.corredor_x.pk)
+
+    def test_crear_cuenta_corredor_sin_corredor_falla(self):
+        respuesta = self.client.post(
+            reverse("cuentas:crear_usuario"),
+            {
+                "username": "cuenta_sin_corredor",
+                "email": "sincorredor@example.com",
+                "first_name": "Cuenta",
+                "last_name": "Suelta",
+                "password1": "ClaveSegura-2026!",
+                "password2": "ClaveSegura-2026!",
+                "rol": self.grupo_corredor.pk,
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTrue(respuesta.context["form"].errors.get("corredor"))
+        Usuario = get_user_model()
+        self.assertFalse(
+            Usuario.objects.filter(username="cuenta_sin_corredor").exists()
+        )
 
     def test_administrador_puede_cambiar_rol(self):
         respuesta = self.client.post(

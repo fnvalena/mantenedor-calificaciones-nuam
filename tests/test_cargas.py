@@ -54,6 +54,52 @@ def flujo(client, corredores, datos_evento, monkeypatch):
         repositorio_mongo.coleccion.cache_clear()
 
 
+@pytest.fixture
+def flujo_compartido(client, operadores_mismo_corredor, datos_evento, monkeypatch):
+    """Como `flujo`, pero el que sube el archivo y el "otro" pertenecen al
+    MISMO corredor: sirve para probar que la carga queda visible para
+    ambos, no solo para quien la subió."""
+    operador_1, operador_2 = operadores_mismo_corredor
+    client.force_login(operador_1)
+    documentos = {}
+
+    class Coleccion:
+        def insert_one(self, doc):
+            documentos[doc["_id"]] = doc
+
+        def find_one(self, filtro):
+            return documentos.get(filtro["_id"])
+
+    monkeypatch.setattr(repositorio_mongo, "coleccion", lambda: Coleccion())
+
+    def subir(valores, tipo="factores"):
+        lineas = [";".join(ValidadorCarga.cabecera(tipo))]
+        for i, valores_fila in enumerate(valores, 10001):
+            fila = ["AC", "NUAM", "2026", "19-11-2026", str(i), "", ""] + [""] * 31
+            fila[7 : 7 + len(valores_fila)] = map(str, valores_fila)
+            lineas.append(";".join(fila))
+        archivo = SimpleUploadedFile("prueba.csv", "\n".join(lineas).encode())
+        return client.post(reverse("cargas:subir"), {"archivo": archivo, "tipo": tipo})
+
+    yield subir, operador_2
+
+
+def test_operadores_mismo_corredor_ven_calificaciones_de_carga_del_otro(
+    client, flujo_compartido
+):
+    """Corrige la observación del Informe 2 también para la carga masiva:
+    la calificación cargada por un operador queda visible para el otro
+    operador de su mismo corredor."""
+    subir, operador_2 = flujo_compartido
+    carga = subir([(1, 0)]).context["carga"]
+    assert confirmar(client, carga).status_code == 302
+    registro = Calificacion.objects.get(carga=carga)
+    assert registro.corredor_id == operador_2.corredor_id
+    client.force_login(operador_2)
+    respuesta = client.get("/calificaciones/", {"origen": "CORREDOR"})
+    assert respuesta.context["pagina"].paginator.count == 1
+
+
 def confirmar(client, carga):
     return client.post(reverse("cargas:confirmar", args=[carga.pk]))
 

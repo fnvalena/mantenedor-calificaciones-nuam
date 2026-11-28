@@ -4,6 +4,7 @@ from psycopg.types.json import Jsonb
 
 from auditoria.models import RegistroLog
 from calificaciones.models import Calificacion, CalificacionFactor
+from cuentas.models import Corredor
 from servicios.calculo import CalculadoraFactores
 from servicios.calificaciones import ServicioCalificaciones
 
@@ -61,7 +62,7 @@ def insertar_nuevos(carga, filas):
             SELECT corredor_id, id, 'INGRESO', 'CARGA', NULL, to_jsonb(r),
                 %s, ultima_modificacion FROM filas r
         """,
-            [carga.usuario_id, Jsonb(datos), carga.pk, carga.pk],
+            [carga.usuario.corredor_id, Jsonb(datos), carga.pk, carga.pk],
         )
 
 
@@ -69,11 +70,13 @@ def insertar_nuevos(carga, filas):
 def importar(carga, filas):
     usuario = carga.usuario
     ServicioCalificaciones.autorizar(usuario)
-    # Serializa las cargas del corredor, incluidas las que crean la misma llave.
-    type(usuario).objects.select_for_update().get(pk=usuario.pk)
+    # Serializa las cargas del corredor (no solo del usuario que sube el
+    # archivo): dos operadores del mismo corredor cargando a la vez también
+    # deben quedar en fila, porque ahora comparten las mismas calificaciones.
+    Corredor.objects.select_for_update().get(pk=usuario.corredor_id)
     existentes = (
         Calificacion.objects.filter(
-            corredor=usuario,
+            corredor_id=usuario.corredor_id,
             instrumento_id__in={clave[0] for clave, *_ in filas},
             ejercicio__in={clave[1] for clave, *_ in filas},
         )
@@ -96,7 +99,7 @@ def importar(carga, filas):
         if registro is None:
             instrumento, ejercicio, fecha, secuencia = clave
             registro = Calificacion(
-                corredor=usuario,
+                corredor_id=usuario.corredor_id,
                 instrumento_id=instrumento,
                 ejercicio=ejercicio,
                 fecha_pago=fecha,

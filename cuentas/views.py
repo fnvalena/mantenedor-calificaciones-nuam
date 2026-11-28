@@ -24,6 +24,7 @@ def crear_usuario(request):
         if form.is_valid():
             usuario = form.save(commit=False)
             usuario.debe_cambiar_clave = True
+            usuario.corredor = form.cleaned_data["corredor"]
             usuario.save()
             usuario.groups.set([form.cleaned_data["rol"]])
             registrar_seguridad(request, "ALTA", afectado=usuario)
@@ -43,11 +44,16 @@ def crear_usuario(request):
 @administrador_required
 @permission_required("cuentas.view_usuario", raise_exception=True)
 def listar_usuarios(request):
+    from .models import Corredor
+
     Usuario = get_user_model()
-    usuarios = Usuario.objects.prefetch_related("groups").order_by("username")
+    usuarios = Usuario.objects.select_related("corredor").prefetch_related(
+        "groups"
+    ).order_by("username")
     grupos = Group.objects.filter(name__in=("corredor", "administrador")).order_by(
         "name"
     )
+    corredores = Corredor.objects.filter(activo=True)
 
     return render(
         request,
@@ -55,6 +61,7 @@ def listar_usuarios(request):
         {
             "usuarios": usuarios,
             "grupos": grupos,
+            "corredores": corredores,
         },
     )
 
@@ -110,6 +117,8 @@ def cambiar_rol_usuario(request, usuario_id):
 
     if form.is_valid():
         usuario.groups.set([form.cleaned_data["rol"]])
+        usuario.corredor = form.cleaned_data["corredor"]
+        usuario.save(update_fields=["corredor"])
         registrar_seguridad(
             request,
             "CAMBIO_ROL",

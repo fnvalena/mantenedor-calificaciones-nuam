@@ -17,9 +17,10 @@ def consultar_log(request):
         "-fecha_hora"
     )
 
-    # Un corredor solo ve sus propios movimientos; el administrador ve todo.
+    # Un operador ve los movimientos de su corredor (compartidos entre sus
+    # operadores), no solo los propios; el administrador ve todo.
     if not es_administrador:
-        registros = registros.filter(usuario=request.user)
+        registros = registros.filter(usuario__corredor_id=request.user.corredor_id)
 
     accion = request.GET.get("accion")
     if accion:

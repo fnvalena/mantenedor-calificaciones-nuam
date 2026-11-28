@@ -1,6 +1,5 @@
 from decimal import Decimal
 
-from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -41,8 +40,10 @@ class Calificacion(models.Model):
         CARGA = "CARGA", "Archivo"
 
     instrumento = models.ForeignKey(Instrumento, on_delete=models.PROTECT)
+    # Apunta al Corredor (la casa de bolsa), no al Usuario que opera: así
+    # todos los operadores de un mismo corredor comparten sus calificaciones.
     corredor = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT
+        "cuentas.Corredor", null=True, blank=True, on_delete=models.PROTECT
     )
     carga = models.ForeignKey(
         "cargas.CargaMasiva", null=True, blank=True, on_delete=models.PROTECT
@@ -110,13 +111,8 @@ class Calificacion(models.Model):
 
     def clean(self):
         super().clean()
-        if (
-            self.corredor_id
-            and not self.corredor.groups.filter(name="corredor").exists()
-        ):
-            raise ValidationError(
-                {"corredor": "El propietario debe tener rol corredor."}
-            )
+        if self.corredor_id and not self.corredor.activo:
+            raise ValidationError({"corredor": "El corredor está inactivo."})
 
 
 class CalificacionFactor(models.Model):
