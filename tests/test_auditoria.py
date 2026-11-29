@@ -253,3 +253,137 @@ def test_registrolog_no_se_puede_editar_ni_borrar(corredores):
 
     with pytest.raises(DatabaseError), transaction.atomic():
         fila.delete()
+
+
+# --- Rama 2: detalle del movimiento (feat/02-detalle-auditoria-maricel) ---
+
+
+def test_detalle_muestra_el_cambio_de_un_factor(client, operadores_mismo_corredor, datos_evento):
+    operador_1, _ = operadores_mismo_corredor
+    registro = ServicioCalificaciones.guardar(
+        operador_1, datos_evento, modo="factores", factores={8: "0.40"}
+    )
+    ServicioCalificaciones.guardar(
+        operador_1, datos_evento, modo="factores", factores={8: "0.45"}, pk=registro.pk
+    )
+    evento = RegistroLog.objects.get(registro_id=registro.pk, accion="MODIFICACION")
+
+    client.force_login(operador_1)
+    respuesta = client.get(reverse("auditoria:ver_detalle", args=[evento.pk]))
+
+    assert respuesta.status_code == 200
+    contenido = respuesta.content.decode()
+    assert "0.40000000" in contenido
+    assert "0.45000000" in contenido
+
+
+def test_detalle_de_eliminacion_conserva_los_ultimos_valores(
+    client, operadores_mismo_corredor, datos_evento
+):
+    operador_1, _ = operadores_mismo_corredor
+    registro = ServicioCalificaciones.guardar(
+        operador_1, datos_evento, modo="factores", factores={8: "0.45"}
+    )
+    ServicioCalificaciones.eliminar(operador_1, registro.pk)
+    evento = RegistroLog.objects.get(registro_id=registro.pk, accion="ELIMINACION")
+
+    client.force_login(operador_1)
+    respuesta = client.get(reverse("auditoria:ver_detalle", args=[evento.pk]))
+
+    assert respuesta.status_code == 200
+    contenido = respuesta.content.decode()
+    assert "0.45000000" in contenido
+
+
+def test_detalle_distingue_un_campo_vacio_de_un_cero(client, corredores):
+    operador, _ = corredores
+    evento = registrar_cambio(
+        usuario=operador,
+        corredor_id=operador.corredor_id,
+        registro_id=1,
+        accion="INGRESO",
+        antes=None,
+        despues={
+            "id": 1,
+            "valor_historico": "0.0000",
+            "factores": [{"columna": 8, "factor": "0.10000000", "monto": "0.0000"}],
+        },
+    )
+
+    client.force_login(operador)
+    respuesta = client.get(reverse("auditoria:ver_detalle", args=[evento.pk]))
+
+    assert respuesta.status_code == 200
+    contexto = {f["etiqueta"]: f for f in respuesta.context["detalle"]["campos"]}
+    assert contexto["Valor histórico"]["despues"] == "0.0000"
+    assert contexto["Valor histórico"]["despues_ausente"] is False
+    assert contexto["Factor de actualización"]["despues_ausente"] is True
+
+    fila_factor = respuesta.context["detalle"]["factores"][0]
+    assert fila_factor["monto_despues"] == "0.0000"
+    assert fila_factor["despues_ausente"] is False
+
+
+def test_operador_de_otra_corredora_recibe_404_en_el_detalle(client, corredores):
+    corredor_a, corredor_b = corredores
+    evento = registrar_cambio(
+        usuario=corredor_a,
+        corredor_id=corredor_a.corredor_id,
+        registro_id=1,
+        accion="INGRESO",
+        antes=None,
+        despues={},
+    )
+
+    client.force_login(corredor_b)
+    respuesta = client.get(reverse("auditoria:ver_detalle", args=[evento.pk]))
+
+    assert respuesta.status_code == 404
+
+
+def test_administrador_recibe_403_en_el_detalle(client, corredores, administrador):
+    evento = registrar_cambio(
+        usuario=corredores[0],
+        corredor_id=corredores[0].corredor_id,
+        registro_id=1,
+        accion="INGRESO",
+        antes=None,
+        despues={},
+    )
+
+    client.force_login(administrador)
+    respuesta = client.get(reverse("auditoria:ver_detalle", args=[evento.pk]))
+
+    assert respuesta.status_code == 403
+
+
+def test_anonimo_redirige_al_login_en_el_detalle(client, corredores):
+    evento = registrar_cambio(
+        usuario=corredores[0],
+        corredor_id=corredores[0].corredor_id,
+        registro_id=1,
+        accion="INGRESO",
+        antes=None,
+        despues={},
+    )
+
+    respuesta = client.get(reverse("auditoria:ver_detalle", args=[evento.pk]))
+
+    assert respuesta.url.startswith(reverse("login"))
+
+
+def test_el_listado_enlaza_al_detalle_de_cada_movimiento(client, corredores):
+    corredor_a, _ = corredores
+    evento = registrar_cambio(
+        usuario=corredor_a,
+        corredor_id=corredor_a.corredor_id,
+        registro_id=1,
+        accion="INGRESO",
+        antes=None,
+        despues={},
+    )
+
+    client.force_login(corredor_a)
+    respuesta = client.get(reverse("auditoria:consultar_log"))
+
+    assert reverse("auditoria:ver_detalle", args=[evento.pk]).encode() in respuesta.content

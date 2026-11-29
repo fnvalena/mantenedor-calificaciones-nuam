@@ -138,6 +138,7 @@
                         <th scope="col">Forma</th>
                         <th scope="col">Registro</th>
                         <th scope="col">Carga asociada</th>
+                        <th scope="col">Detalle</th>
                     </tr>
                 </thead>
 
@@ -150,10 +151,11 @@
                             <td>{{ registro.forma }}</td>
                             <td>{{ registro.registro_id }}</td>
                             <td>{{ registro.carga|default:"—" }}</td>
+                            <td><a href="{% url 'auditoria:ver_detalle' registro.pk %}">Ver detalle</a></td>
                         </tr>
                     {% empty %}
                         <tr>
-                            <td colspan="6">No hay movimientos registrados.</td>
+                            <td colspan="7">No hay movimientos registrados.</td>
                         </tr>
                     {% endfor %}
                 </tbody>
