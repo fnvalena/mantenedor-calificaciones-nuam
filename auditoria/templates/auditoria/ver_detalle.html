@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Detalle del movimiento</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 1rem;
+            font-family: Arial, sans-serif;
+            color: #333333;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .ficha {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.75rem;
+            margin: 1rem 0 1.5rem;
+            padding: 1rem;
+            background: #f5f2f0;
+            border-radius: 4px;
+        }
+
+        .ficha dt {
+            font-weight: bold;
+            font-size: 0.85rem;
+            color: #555555;
+        }
+
+        .ficha dd {
+            margin: 0.1rem 0 0;
+        }
+
+        .acciones {
+            margin: 1rem 0;
+        }
+
+        .tabla-contenedor {
+            overflow-x: auto;
+            margin-bottom: 1.5rem;
+        }
+
+        table {
+            width: 100%;
+            min-width: 600px;
+            border-collapse: collapse;
+        }
+
+        caption {
+            margin-bottom: 0.5rem;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        th,
+        td {
+            padding: 0.6rem 0.75rem;
+            border-bottom: 1px solid #ccd5d9;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #C2410C;
+            color: white;
+        }
+
+        .ausente {
+            color: #999999;
+            font-style: italic;
+        }
+
+        .cambio {
+            background: #fff3e0;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 0.75rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Detalle del movimiento</h1>
+
+        <dl class="ficha">
+            <div>
+                <dt>Fecha y hora</dt>
+                <dd>{{ registro.fecha_hora }}</dd>
+            </div>
+            <div>
+                <dt>Operador</dt>
+                <dd>{{ registro.usuario|default:"—" }}</dd>
+            </div>
+            <div>
+                <dt>Registro</dt>
+                <dd>{{ registro.registro_id }}</dd>
+            </div>
+            <div>
+                <dt>Acción</dt>
+                <dd>{{ registro.accion }}</dd>
+            </div>
+            <div>
+                <dt>Origen</dt>
+                <dd>{% if registro.forma == "MANUAL" %}Manual{% else %}Archivo{% endif %}</dd>
+            </div>
+            <div>
+                <dt>Carga asociada</dt>
+                <dd>{{ registro.carga|default:"—" }}</dd>
+            </div>
+        </dl>
+
+        <div class="tabla-contenedor">
+            <table>
+                <caption>Datos del evento</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Campo</th>
+                        <th scope="col">Antes</th>
+                        <th scope="col">Después</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in detalle.campos %}
+                        <tr{% if fila.cambio %} class="cambio"{% endif %}>
+                            <td>{{ fila.etiqueta }}</td>
+                            <td>
+                                {% if fila.antes_ausente %}
+                                    <span class="ausente">—</span>
+                                {% else %}
+                                    {{ fila.antes }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if fila.despues_ausente %}
+                                    <span class="ausente">—</span>
+                                {% else %}
+                                    {{ fila.despues }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="tabla-contenedor">
+            <table>
+                <caption>Factores (columnas SII 8–37)</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Columna</th>
+                        <th scope="col">Factor antes</th>
+                        <th scope="col">Monto antes</th>
+                        <th scope="col">Factor después</th>
+                        <th scope="col">Monto después</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for fila in detalle.factores %}
+                        <tr{% if fila.cambio %} class="cambio"{% endif %}>
+                            <td>{{ fila.columna }}</td>
+                            <td>
+                                {% if fila.antes_ausente %}
+                                    <span class="ausente">—</span>
+                                {% else %}
+                                    {{ fila.factor_antes }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if fila.antes_ausente %}
+                                    <span class="ausente">—</span>
+                                {% elif fila.monto_antes is None %}
+                                    <span class="ausente">s/i</span>
+                                {% else %}
+                                    {{ fila.monto_antes }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if fila.despues_ausente %}
+                                    <span class="ausente">—</span>
+                                {% else %}
+                                    {{ fila.factor_despues }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if fila.despues_ausente %}
+                                    <span class="ausente">—</span>
+                                {% elif fila.monto_despues is None %}
+                                    <span class="ausente">s/i</span>
+                                {% else %}
+                                    {{ fila.monto_despues }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5">Este evento no registró factores.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="acciones">
+            <a href="{% url 'auditoria:consultar_log' %}">&larr; Volver al log</a>
+        </nav>
+    </main>
+</body>
+</html>
