@@ -1,0 +1,21 @@
+{% extends "calificaciones/base.html" %}
+{% block titulo %}Carga de calificaciones{% endblock %}
+{% block contenido %}
+<section style="width:min(94%,60rem);margin:2rem auto">
+<h1>{% if carga %}Revisar carga{% else %}Cargar calificaciones{% endif %}</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if carga %}
+<p>{{ carga.nombre_archivo }} · {{ total }} filas válidas. Se muestran las primeras {{ filas|length }}.</p>
+<div style="overflow-x:auto"><table><thead><tr><th>Instrumento</th><th>Ejercicio</th><th>Pago</th><th>Secuencia</th><th>Factores por columna</th></tr></thead><tbody>
+{% for clave,codigo,factores,valores,metadata in filas %}<tr><td>{{ codigo }}</td><td>{{ clave.1 }}</td><td>{{ clave.2|date:"Y-m-d" }}</td><td>{{ clave.3 }}</td><td>{% for c,f in factores.items %}{{ c }} = {{ f }}<br>{% endfor %}</td></tr>{% endfor %}
+</tbody></table></div>
+<form method="post" action="{% url 'cargas:confirmar' carga.pk %}">{% csrf_token %}<button>Confirmar {{ total }} filas</button></form>
+<a href="{% url 'cargas:subir' %}">Elegir otro archivo</a>
+{% else %}
+<p>Hasta 20.000 filas y 10 MB, en UTF-8 y separadas por punto y coma. Mantén los 38 encabezados. Usa fecha DD-MM-AAAA y mercado AC (Acciones), CF (CFI) o FM (Fondos mutuos).</p>
+<p>Descargar plantilla de <a href="{% url 'cargas:plantilla' 'montos' %}">montos</a> o <a href="{% url 'cargas:plantilla' 'factores' %}">factores</a>.</p>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+<p><label>Tipo <select name="tipo"><option value="factores">Factores</option><option value="montos" {% if tipo == 'montos' %}selected{% endif %}>Montos</option></select></label></p>
+<p><label>Archivo CSV <input name="archivo" type="file" accept=".csv" required style="max-width:100%"></label></p>
+<button>Validar y ver vista previa</button></form>{% endif %}
+</section>{% endblock %}

@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Log de auditoría</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 1rem;
+            font-family: Arial, sans-serif;
+            color: #333333;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .acciones {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .boton {
+            display: inline-block;
+            padding: 0.7rem 1rem;
+            border: 0;
+            border-radius: 4px;
+            background: #C2410C;
+            color: white;
+            font: inherit;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .boton:hover {
+            background: #7C2D12;
+        }
+
+        .tabla-contenedor {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+        }
+
+        caption {
+            margin-bottom: 0.5rem;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        th,
+        td {
+            padding: 0.75rem;
+            border-bottom: 1px solid #ccd5d9;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #C2410C;
+            color: white;
+        }
+
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        select {
+            max-width: 100%;
+            padding: 0.5rem;
+        }
+
+        .paginacion {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 0.75rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Log de auditoría</h1>
+        <p>Consulta los movimientos registrados para tu corredora.</p>
+
+        <nav class="acciones" aria-label="Filtros y navegación">
+            <form method="get">
+                <label for="accion">Acción:</label>
+                <select id="accion" name="accion" onchange="this.form.submit()">
+                    <option value="" {% if not accion_seleccionada %}selected{% endif %}>
+                        Todas
+                    </option>
+                    <option value="INGRESO" {% if accion_seleccionada == "INGRESO" %}selected{% endif %}>
+                        Ingreso
+                    </option>
+                    <option value="MODIFICACION" {% if accion_seleccionada == "MODIFICACION" %}selected{% endif %}>
+                        Modificación
+                    </option>
+                    <option value="ELIMINACION" {% if accion_seleccionada == "ELIMINACION" %}selected{% endif %}>
+                        Eliminación
+                    </option>
+                </select>
+            </form>
+            <a href="{% url 'cuentas:inicio' %}">Volver al inicio</a>
+        </nav>
+
+        <div class="tabla-contenedor">
+            <table>
+                <caption>Movimientos registrados</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha y hora</th>
+                        <th scope="col">Usuario</th>
+                        <th scope="col">Acción</th>
+                        <th scope="col">Forma</th>
+                        <th scope="col">Registro</th>
+                        <th scope="col">Carga asociada</th>
+                        <th scope="col">Detalle</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for registro in pagina %}
+                        <tr>
+                            <td>{{ registro.fecha_hora }}</td>
+                            <td>{{ registro.usuario|default:"—" }}</td>
+                            <td>{{ registro.accion }}</td>
+                            <td>{{ registro.forma }}</td>
+                            <td>{{ registro.registro_id }}</td>
+                            <td>{{ registro.carga|default:"—" }}</td>
+                            <td><a href="{% url 'auditoria:ver_detalle' registro.pk %}">Ver detalle</a></td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7">No hay movimientos registrados.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="paginacion" aria-label="Paginación">
+            {% if pagina.has_previous %}
+                <a href="?pagina={{ pagina.previous_page_number }}&accion={{ accion_seleccionada }}">Anterior</a>
+            {% endif %}
+            <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+            {% if pagina.has_next %}
+                <a href="?pagina={{ pagina.next_page_number }}&accion={{ accion_seleccionada }}">Siguiente</a>
+            {% endif %}
+        </nav>
+    </main>
+</body>
+</html>

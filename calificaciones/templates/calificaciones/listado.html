@@ -1,0 +1,45 @@
+{% extends "calificaciones/base.html" %}{% load static %}
+{% block contenido %}
+<section class="ventana listado">
+  <div class="panel-busqueda">
+    <div class="titulo-ventana"><h1>Calificaciones Tributarias</h1><div class="controles-ventana"><button type="button" data-minimizar="contenido-listado" aria-expanded="true" aria-label="Minimizar contenido">−</button><a href="{% url 'cuentas:inicio' %}" aria-label="Cerrar calificaciones">×</a></div></div>
+    <form method="get" id="busqueda" class="busqueda">
+      <div class="filtro-principal">{{ form.mercado.label_tag }}{{ form.mercado }}{{ form.mercado.errors }}</div>
+      <div class="filtro-principal">{{ form.origen.label_tag }}{{ form.origen }}{{ form.origen.errors }}</div>
+      <div class="filtro-principal periodo">{{ form.ejercicio.label_tag }}{{ form.ejercicio }}{{ form.ejercicio.errors }}</div>
+      <label class="pendiente" title="Función pendiente de definición"><input type="checkbox" disabled>Calificación Pendiente</label>
+      <div class="botones-busqueda"><button type="submit">Buscar</button><a class="boton secundario" href="{% url 'calificaciones:buscar' %}">Limpiar</a></div>
+    </form>
+    {% for nombre, etiqueta, campo in form.filtros_columnas %}{{ campo.errors }}{% endfor %}
+  </div>
+  <div id="contenido-listado">
+  <section class="panel-tabla" aria-label="Listado de calificaciones">
+  <div class="tabla-desplazable" tabindex="0" role="region" aria-label="Calificaciones; desplázate para ver todas las columnas">
+    <table class="grilla"><caption class="solo-lectores">Calificaciones propias y de Bolsa. Selecciona una fila para modificar o eliminar.</caption>
+      <colgroup>{% for nombre, etiqueta, campo in form.filtros_columnas %}<col class="col-{{ nombre }}">{% endfor %}</colgroup>
+      <thead><tr>{% for nombre, etiqueta, campo in form.filtros_columnas %}<th scope="col">{{ etiqueta }}</th>{% endfor %}</tr>
+      <tr class="filtros-tabla">{% for nombre, etiqueta, campo in form.filtros_columnas %}<td><span class="filtro-columna"><span class="icono-filtro-pc" aria-hidden="true">▽</span><img class="icono-filtro-movil" src="{% static 'calificaciones/filtro.svg' %}" width="14" height="14" alt="">{{ campo }}</span></td>{% endfor %}</tr></thead>
+      <tbody>{% for registro, primeros, resto in filas %}
+        <tr data-registro="{{ registro.pk }}" {% if registro.corredor_id %}data-editar="{% url 'calificaciones:editar' registro.pk %}" data-eliminar="{% url 'calificaciones:eliminar' registro.pk %}"{% endif %}>
+          <td><label class="seleccion-fila"><input class="selector-fila" type="radio" name="seleccion" value="{{ registro.pk }}" aria-label="Seleccionar {{ registro.instrumento.codigo }}, evento {{ registro.secuencia_evento|stringformat:'d' }}">{{ registro.ejercicio|stringformat:"d" }}</label></td>
+          <td title="{{ registro.instrumento.nombre }}">{{ registro.instrumento.codigo }}</td><td>{{ registro.fecha_pago|date:"d-m-Y" }}</td><td>{{ registro.descripcion|default:"—" }}</td><td>{{ registro.secuencia_evento|stringformat:"d" }}</td><td>{{ registro.factor_actualizacion|default_if_none:"0" }}</td>
+          {% for factor in primeros %}<td>{{ factor|default_if_none:0|floatformat:"8u" }}</td>{% endfor %}
+          <td>{{ registro.isfut|yesno:"S,N" }}</td><td>{{ registro.get_origen_display }}</td>
+          {% for factor in resto %}<td>{{ factor|default_if_none:0|floatformat:"8u" }}</td>{% endfor %}
+        </tr>
+      {% empty %}<tr class="sin-resultados"><td colspan="38">Sin resultados.</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <nav class="paginacion" aria-label="Paginación"><div class="paginas">
+    {% if pagina.has_previous %}<a href="?{{ filtros }}&amp;page=1" aria-label="Primera página">|◀</a><a href="?{{ filtros }}&amp;page={{ pagina.previous_page_number }}" aria-label="Página anterior">◀</a>{% else %}<span aria-hidden="true">|◀</span><span aria-hidden="true">◀</span>{% endif %}
+    <span aria-label="Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}">{{ pagina.number }}</span>
+    {% if pagina.has_next %}<a href="?{{ filtros }}&amp;page={{ pagina.next_page_number }}" aria-label="Página siguiente">▶</a><a href="?{{ filtros }}&amp;page={{ pagina.paginator.num_pages }}" aria-label="Última página">▶|</a>{% else %}<span aria-hidden="true">▶</span><span aria-hidden="true">▶|</span>{% endif %}
+  </div><span>Elementos mostrados {{ pagina.start_index }} - {{ pagina.end_index }} de {{ pagina.paginator.count }}</span></nav>
+  </section>
+  <nav class="acciones-listado" aria-label="Acciones de calificaciones">
+    <a class="boton" href="{% url 'calificaciones:crear' %}">Ingresar</a><a class="boton" data-accion-seleccion="editar" aria-disabled="true" tabindex="-1">Modificar</a><a class="boton" data-accion-seleccion="eliminar" aria-disabled="true" tabindex="-1">Eliminar</a>
+    <button disabled title="Función pendiente de definición">Copiar</button><a class="secundario" href="{% url 'cargas:subir' %}?tipo=factores">Carga x Factor</a><a class="secundario" href="{% url 'cargas:subir' %}?tipo=montos">Carga x Monto</a><button class="secundario opciones" disabled title="Función pendiente de definición">Opciones</button>
+  </nav><p class="solo-lectores" id="estado-seleccion" aria-live="polite"></p>
+  </div>
+</section>
+{% endblock %}

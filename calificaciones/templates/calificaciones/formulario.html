@@ -1,0 +1,38 @@
+{% extends "calificaciones/base.html" %}
+{% block barra %}{% endblock %}
+{% block cuerpo %}pantalla-dialogo{% endblock %}
+{% block contenido %}
+<section class="ventana {% if etapa == 'evento' %}evento-ventana{% else %}factores-ventana{% endif %}">
+<div class="titulo-ventana"><h1>{% if registro %}Modificar Calificación Tributaria{% elif etapa == 'evento' %}Ingresar Calificación{% else %}Ingreso de calificación tributaria{% endif %}</h1><div class="controles-ventana"><button type="button" data-minimizar="contenido-formulario" aria-label="Minimizar formulario" aria-expanded="true">−</button><a href="{% url 'calificaciones:buscar' %}" aria-label="Cerrar formulario">×</a></div></div>
+<form method="post" id="contenido-formulario" data-formulario-calificacion>
+{% csrf_token %}{{ form.non_field_errors }}
+{% if etapa == 'evento' %}
+<input type="hidden" name="modo" value="montos">
+<div class="datos-evento">
+  <div class="datos-principales">
+    <div class="campo-horizontal"><label for="mercado-evento">Mercado</label><input id="mercado-evento" readonly value="{{ form.instance.instrumento.mercado|default:'Según instrumento' }}"></div>
+    <div class="campo-horizontal">{{ form.instrumento.label_tag }}{{ form.instrumento }}{{ form.instrumento.errors }}</div>
+    <div class="campo-horizontal">{{ form.descripcion.label_tag }}{{ form.descripcion }}{{ form.descripcion.errors }}</div>
+    <div class="campo-horizontal">{{ form.fecha_pago.label_tag }}{{ form.fecha_pago }}{{ form.fecha_pago.errors }}</div>
+    <div class="campo-horizontal">{{ form.secuencia_evento.label_tag }}{{ form.secuencia_evento }}{{ form.secuencia_evento.errors }}</div>
+    <div class="campo-horizontal">{{ form.numero_dividendo.label_tag }}{{ form.numero_dividendo }}{{ form.numero_dividendo.errors }}</div>
+    <div class="campo-horizontal">{{ form.valor_historico.label_tag }}{{ form.valor_historico }}{{ form.valor_historico.errors }}</div>
+  </div>
+  <div class="datos-secundarios"><div class="campo-horizontal">{{ form.factor_actualizacion.label_tag }}{{ form.factor_actualizacion }}{{ form.factor_actualizacion.errors }}</div><div class="campo-horizontal">{{ form.ejercicio.label_tag }}{{ form.ejercicio }}{{ form.ejercicio.errors }}</div><label class="casilla">{{ form.isfut }} ISFUT</label></div>
+</div>
+<div class="pie-formulario"><a class="boton secundario" href="{% url 'calificaciones:buscar' %}">Cancelar</a><button name="accion" value="continuar" type="submit">Ingresar</button></div>
+{% else %}
+<input type="hidden" name="etapa" value="factores">
+<div class="resumen-evento"><dl><div><dt>Mercado:</dt><dd>{{ form.instance.instrumento.mercado }}</dd></div><div><dt>Instrumento:</dt><dd>{{ form.instance.instrumento.codigo }}</dd></div><div><dt>Valor Histórico:</dt><dd>{{ form.valor_historico.value|default_if_none:"0" }}</dd></div></dl><dl><div><dt>Fecha Pago:</dt><dd>{{ form.instance.fecha_pago|date:"d-m-Y" }}</dd></div><div><dt>Dividendo:</dt><dd>{{ form.numero_dividendo.value }}</dd></div><div><dt>Descripción:</dt><dd>{{ form.descripcion.value|default:"—" }}</dd></div></dl><dl><div><dt>Secuencia Evento:</dt><dd>{{ form.secuencia_evento.value }}</dd></div><div><dt>Año:</dt><dd>{{ form.ejercicio.value }}</dd></div><div class="modo-ingreso">{{ form.modo.label_tag }}{{ form.modo }}</div></dl></div>
+<details class="editar-evento" {% if form.errors %}open{% endif %}><summary>Editar datos del evento</summary><div class="campos-evento">{% for campo in form.cabecera %}<div>{{ campo.label_tag }}{{ campo }}{{ campo.errors }}</div>{% endfor %}</div></details>
+<details class="seccion-montos" data-montos {% if not vista_previa %}open{% endif %}><summary>Editar montos de las columnas 8 a 19</summary><h2>Ingreso por montos</h2><p>Ingresa los montos de las columnas 8 a 19. Los campos vacíos se consideran cero.</p><div class="montos-grid">{% for campo in form.campos_montos %}<div class="campo-factor">{{ campo.label_tag }}{{ campo }}{{ campo.errors }}</div>{% endfor %}</div></details>
+<h2>{% if vista_previa %}Factores calculados{% else %}Factores{% endif %}</h2>
+<div class="factores-grid">
+{% for grupo in form.grupos_factores %}<section class="grupo-factores"><h3>{% if forloop.first %}Columnas 8 a 19 (base del cálculo){% elif forloop.counter == 2 %}Columnas 20 a 37{% else %}<span class="solo-lectores">Columnas 29 a 37</span><span aria-hidden="true">&nbsp;</span>{% endif %}</h3>
+{% for campo in grupo %}<div class="campo-factor {% if forloop.parentloop.first %}factor-base{% endif %}">{{ campo.label_tag }}{{ campo }}{% if vista_previa and forloop.parentloop.first %}{% for columna, factor in vista_previa %}{% if columna == forloop.parentloop.counter|add:7 %}<output data-calculado data-cero="{% if factor == 0 %}true{% else %}false{% endif %}">{{ factor|floatformat:'8u' }}</output>{% endif %}{% endfor %}{% endif %}{{ campo.errors }}</div>{% endfor %}</section>{% endfor %}
+</div>
+<div class="pie-calculo"><p class="suma-factores">Suma columnas 8 a 19: <strong>{{ suma_factores|default:0|floatformat:'8u' }}</strong></p><div class="botones-formulario"><button name="accion" value="calcular" type="submit">Calcular y revisar</button>{% if vista_previa and not form.errors %}<input type="hidden" name="confirmacion" value="{{ confirmacion }}"><button name="accion" value="grabar" type="submit">Confirmar y guardar</button>{% endif %}<a class="boton secundario" href="{% url 'calificaciones:buscar' %}">Cancelar</a></div></div>
+{% endif %}
+</form>
+</section>
+{% endblock %}

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Log de seguridad</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 1rem;
+            font-family: Arial, sans-serif;
+            color: #333333;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .acciones {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .tabla-contenedor {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            min-width: 900px;
+            border-collapse: collapse;
+        }
+
+        caption {
+            margin-bottom: 0.5rem;
+            text-align: left;
+            font-weight: bold;
+        }
+
+        th,
+        td {
+            padding: 0.75rem;
+            border-bottom: 1px solid #ccd5d9;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            background: #C2410C;
+            color: white;
+        }
+
+        form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        select {
+            max-width: 100%;
+            padding: 0.5rem;
+        }
+
+        .paginacion {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 0.75rem;
+            }
+
+            h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main>
+        <h1>Log de seguridad</h1>
+        <p>Inicios de sesión, bloqueos y cambios de cuenta (solo administrador).</p>
+
+        <nav class="acciones" aria-label="Filtros y navegación">
+            <form method="get">
+                <label for="evento">Evento:</label>
+                <select id="evento" name="evento" onchange="this.form.submit()">
+                    <option value="" {% if not evento_seleccionado %}selected{% endif %}>
+                        Todos
+                    </option>
+                    <option value="LOGIN_OK" {% if evento_seleccionado == "LOGIN_OK" %}selected{% endif %}>
+                        Inicio de sesión exitoso
+                    </option>
+                    <option value="LOGIN_FALLIDO" {% if evento_seleccionado == "LOGIN_FALLIDO" %}selected{% endif %}>
+                        Inicio de sesión fallido
+                    </option>
+                    <option value="BLOQUEO" {% if evento_seleccionado == "BLOQUEO" %}selected{% endif %}>
+                        Bloqueo
+                    </option>
+                    <option value="ACCESO_DENEGADO" {% if evento_seleccionado == "ACCESO_DENEGADO" %}selected{% endif %}>
+                        Acceso denegado
+                    </option>
+                </select>
+            </form>
+            <a href="{% url 'cuentas:inicio' %}">Volver al inicio</a>
+        </nav>
+
+        <div class="tabla-contenedor">
+            <table>
+                <caption>Eventos de seguridad</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Fecha y hora</th>
+                        <th scope="col">Usuario</th>
+                        <th scope="col">Evento</th>
+                        <th scope="col">Afectado</th>
+                        <th scope="col">IP</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for evento in pagina %}
+                        <tr>
+                            <td>{{ evento.fecha_hora }}</td>
+                            <td>{{ evento.usuario|default:evento.usuario_ingresado|default:"—" }}</td>
+                            <td>{{ evento.evento }}</td>
+                            <td>{{ evento.usuario_afectado|default:"—" }}</td>
+                            <td>{{ evento.ip }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="5">No hay eventos registrados.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <nav class="paginacion" aria-label="Paginación">
+            {% if pagina.has_previous %}
+                <a href="?pagina={{ pagina.previous_page_number }}&evento={{ evento_seleccionado }}">Anterior</a>
+            {% endif %}
+            <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+            {% if pagina.has_next %}
+                <a href="?pagina={{ pagina.next_page_number }}&evento={{ evento_seleccionado }}">Siguiente</a>
+            {% endif %}
+        </nav>
+    </main>
+</body>
+</html>
