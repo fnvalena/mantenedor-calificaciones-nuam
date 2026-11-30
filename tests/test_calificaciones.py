@@ -245,3 +245,36 @@ def test_filtros_por_columna_se_aplican_en_servidor(client, corredores, datos_ev
     respuesta = client.get("/calificaciones/", {"col_fecha_pago": "fecha inválida"})
     assert respuesta.context["form"].errors
     assert respuesta.context["pagina"].paginator.count == 0
+
+
+def test_reingresar_evento_preserva_historial_anterior(corredores, datos_evento):
+    operador = corredores[0]
+    anterior = crear(operador, datos_evento)
+    S.eliminar(operador, anterior.pk)
+    nuevo = S.guardar(operador, datos_evento, modo="factores", factores={8: "0.7"})
+
+    assert nuevo.pk != anterior.pk
+    assert list(S.buscar(operador)) == [nuevo]
+    baja = RegistroLog.objects.get(registro_id=anterior.pk, accion="ELIMINACION")
+    assert baja.corredor_id == operador.corredor_id
+    factores = {f["columna"]: f["factor"] for f in baja.antes["factores"]}
+    assert Decimal(factores[8]) == Decimal("0.40000000")
+    assert baja.despues is None
+    assert RegistroLog.objects.filter(registro_id=nuevo.pk, accion="INGRESO").exists()
+
+
+def test_suma_redondeada_solo_se_admite_si_es_calculada(corredores, datos_evento):
+    from servicios.calculo import ErrorCalculo
+
+    operador = corredores[0]
+    montos = {columna: "1" for columna in range(8, 14)}
+    registro = S.guardar(operador, datos_evento, modo="montos", montos=montos)
+    factores = dict(registro.factores.values_list("num_columna", "factor"))
+    assert sum(factores.values()) == Decimal("1.00000002")
+
+    with pytest.raises(ErrorCalculo, match="suma"):
+        S.guardar(
+            operador, datos_evento, modo="factores", factores=factores, pk=registro.pk
+        )
+    assert RegistroLog.objects.filter(registro_id=registro.pk).count() == 1
+    assert registro.factores.get(num_columna=8).monto == Decimal("1")
