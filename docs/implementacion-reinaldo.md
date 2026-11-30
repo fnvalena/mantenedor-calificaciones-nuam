@@ -50,3 +50,12 @@ Posteriormente, a petición de Reinaldo, se instaló PostgreSQL 17.12 en esta m�
 Antes del cierre conjunto aún hay que probar el entorno HTTPS de Maricel y el caso CSV → calificación → auditoría con la app de Constanza. No se consideran realizadas las pruebas PI-01 a PI-04 de CSV ni PR-01 de cinco mil filas, ni los escaneos de seguridad o concurrencia HTTP del entorno integrado. Esas funciones y su infraestructura aún no están implementadas en esta rama. La concurrencia transaccional de las calificaciones sí quedó comprobada en PostgreSQL.
 
 La rama y los commits se mantienen locales. Publicación, pull request y merge requieren la aprobación de Reinaldo.
+
+## Reglas para la entrega integrada
+
+Propuesta para el equipo sobre develop (412a3d2), pendiente de ratificación por el docente.
+
+- Al eliminar un ajuste propio, se guarda su estado anterior y se elimina el ajuste en la misma transacción. Si existe una versión de Bolsa, vuelve a mostrarse. Reingresar el mismo evento genera un registro nuevo y conserva el historial anterior.
+- Django valida la suma de los factores 8 a 19. Los ingresados directamente admiten un máximo de 1. Solo los calculados desde montos admiten una diferencia de hasta 0,00000006 por redondeo a ocho decimales. PostgreSQL controla el rango individual. Una escritura SQL directa no ejecuta la validación agregada del servicio.
+
+Para la integración de cargas, verificar la suma en CSV de montos y factores y consultar el historial después de reingresar un evento eliminado.
