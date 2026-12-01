@@ -23,7 +23,7 @@ def flujo(client, corredores, datos_evento, monkeypatch):
     client.force_login(usuario)
     if os.environ.get("NUAM_TEST_MONGO_URI"):
         monkeypatch.setenv("MONGODB_URI", os.environ["NUAM_TEST_MONGO_URI"])
-        monkeypatch.setenv("MONGODB_DB", "test_cargas_" + uuid4().hex)
+        monkeypatch.setenv("MONGODB_DB", "test_cargas_" + uuid4().hex[:20])
         repositorio_mongo.coleccion.cache_clear()
     else:
         documentos = {}
