@@ -42,11 +42,11 @@ def test_PU_08():
     assert C.calcular_factor("1", "3") == Decimal("0.33333333")
 
 
-def test_tolerancia_solo_para_redondeo_calculado():
+def test_reparto_por_mayores_restos():
     factores = C.calcular_montos({c: "1" for c in range(8, 14)})
-    assert sum(factores.values()) == Decimal("1.00000002")
-    with pytest.raises(ErrorCalculo):
-        C.validar_suma(factores.values())
+    assert sum(factores.values()) == Decimal("1.00000000")
+    assert factores[8] == factores[11] == Decimal("0.16666667")
+    assert factores[12] == factores[13] == Decimal("0.16666666")
     with pytest.raises(ErrorCalculo):
         C.validar_suma(["0.6", "0.40000007"], calculados=True)
 

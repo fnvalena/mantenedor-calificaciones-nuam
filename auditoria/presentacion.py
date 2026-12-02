@@ -15,8 +15,8 @@ CAMPOS = (
     ("numero_dividendo", "N.º de dividendo"),
     ("descripcion", "Descripción"),
     ("isfut", "ISFUT"),
-    ("factor_actualizacion", "Factor de actualización"),
-    ("valor_historico", "Valor histórico"),
+    ("factor_actualizacion", "Factor actualización"),
+    ("valor_historico", "Monto histórico"),
 )
 
 _AUSENTE = object()

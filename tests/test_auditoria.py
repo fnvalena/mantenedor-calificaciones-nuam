@@ -315,9 +315,9 @@ def test_detalle_distingue_un_campo_vacio_de_un_cero(client, corredores):
 
     assert respuesta.status_code == 200
     contexto = {f["etiqueta"]: f for f in respuesta.context["detalle"]["campos"]}
-    assert contexto["Valor histórico"]["despues"] == "0.0000"
-    assert contexto["Valor histórico"]["despues_ausente"] is False
-    assert contexto["Factor de actualización"]["despues_ausente"] is True
+    assert contexto["Monto histórico"]["despues"] == "0.0000"
+    assert contexto["Monto histórico"]["despues_ausente"] is False
+    assert contexto["Factor actualización"]["despues_ausente"] is True
 
     fila_factor = respuesta.context["detalle"]["factores"][0]
     assert fila_factor["monto_despues"] == "0.0000"

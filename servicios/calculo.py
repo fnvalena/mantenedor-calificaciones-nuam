@@ -3,7 +3,6 @@
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 
 OCHO_DECIMALES = Decimal("0.00000001")
-TOLERANCIA_REDONDEO = Decimal("0.00000006")
 COLUMNAS_MONTOS = range(8, 20)
 COLUMNAS_FACTORES = range(8, 38)
 
@@ -45,8 +44,7 @@ class CalculadoraFactores:
         if any(f > 1 for f in valores):
             raise ErrorCalculo("Ningún factor puede superar 1.")
         suma = sum(valores, Decimal(0))
-        tolerancia = TOLERANCIA_REDONDEO if calculados else Decimal(0)
-        if suma > 1 + tolerancia:
+        if suma > 1:
             raise ErrorCalculo("La suma de los factores 8 a 19 no puede superar 1.")
         return suma
 
@@ -59,9 +57,21 @@ class CalculadoraFactores:
             if monto >= Decimal(100000000000000) or monto.as_tuple().exponent < -4:
                 raise ErrorCalculo("Los montos admiten 14 enteros y 4 decimales.")
         base = sum(valores.values(), Decimal(0))
-        factores = {c: cls.calcular_factor(m, base) for c, m in valores.items()}
-        cls.validar_suma(factores.values(), calculados=True)
-        return factores
+        if not base:
+            raise ErrorCalculo("El divisor no puede ser cero.")
+        # Distribución por mayores restos en unidades de 10^-8.
+        unidades = 100_000_000
+        base_entera = int(base * 10_000)
+        cocientes = {}
+        restos = {}
+        for columna, monto in valores.items():
+            numerador = int(monto * 10_000) * unidades
+            cocientes[columna], restos[columna] = divmod(numerador, base_entera)
+        faltantes = unidades - sum(cocientes.values())
+        prioridad = sorted(valores, key=lambda columna: (-restos[columna], columna))
+        for columna in prioridad[:faltantes]:
+            cocientes[columna] += 1
+        return {columna: valor * OCHO_DECIMALES for columna, valor in cocientes.items()}
 
     @classmethod
     def validar_factores(cls, factores, *, calculados=False, completar=True):

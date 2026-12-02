@@ -263,15 +263,16 @@ def test_reingresar_evento_preserva_historial_anterior(corredores, datos_evento)
     assert RegistroLog.objects.filter(registro_id=nuevo.pk, accion="INGRESO").exists()
 
 
-def test_suma_redondeada_solo_se_admite_si_es_calculada(corredores, datos_evento):
+def test_reparto_exacto_y_rechazo_de_exceso_directo(corredores, datos_evento):
     from servicios.calculo import ErrorCalculo
 
     operador = corredores[0]
     montos = {columna: "1" for columna in range(8, 14)}
     registro = S.guardar(operador, datos_evento, modo="montos", montos=montos)
     factores = dict(registro.factores.values_list("num_columna", "factor"))
-    assert sum(factores.values()) == Decimal("1.00000002")
+    assert sum(factores.values()) == Decimal("1.00000000")
 
+    factores[8] += Decimal("0.00000001")
     with pytest.raises(ErrorCalculo, match="suma"):
         S.guardar(
             operador, datos_evento, modo="factores", factores=factores, pk=registro.pk

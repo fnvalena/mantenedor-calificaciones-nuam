@@ -1,6 +1,6 @@
 # Mantenedor de calificaciones tributarias nuam
 
-Aplicación Django 5.2 basada en el Informe de Diseño de la Unidad 2. Esta rama contiene correcciones de cuentas y el módulo de Reinaldo; todos los cambios quedan locales hasta su aprobación.
+Aplicación Django de registro, cálculo, carga CSV y auditoría por corredora. El cálculo desde montos distribuye cien millones de unidades por mayores restos. En un empate tiene prioridad la columna de menor número.
 
 ## Desarrollo local en Windows
 
@@ -42,19 +42,21 @@ python manage.py createsuperuser
 python -m pytest -q --reuse-db
 ```
 
-Para detenerlo: `./scripts/postgres_local.ps1 -Detener`. Escucha solo en `127.0.0.1:5432`; esta conexión local no usa TLS. No es un despliegue de producción. Las claves están protegidas por los permisos de Windows de tu usuario; no deben copiarse a Git. Resultados: **42 pruebas aprobadas en PostgreSQL**, incluidos tipos NUMERIC reales, concurrencia y restricciones del usuario de ejecución. Ver `docs/pruebas-postgresql.md`.
+Para detenerlo: `./scripts/postgres_local.ps1 -Detener`. Escucha solo en `127.0.0.1:5432`; esta conexión local no usa TLS. No es un despliegue de producción. Las claves están protegidas por los permisos de Windows de tu usuario; no deben copiarse a Git. Corrida histórica inicial: **42 pruebas aprobadas en PostgreSQL**, incluidos tipos NUMERIC reales, concurrencia y restricciones del usuario de ejecución. Ver `docs/pruebas-postgresql.md`.
 
 En otro equipo, para usar PostgreSQL 15 o posterior, definir estas variables antes de migrar:
 
 ```powershell
 $env:POSTGRES_DB = 'nuam'
-$env:POSTGRES_USER = 'nuam_app'
+$env:POSTGRES_USER = 'nuam_owner'
 $env:POSTGRES_PASSWORD = '<clave privada>'
 $env:POSTGRES_HOST = 'localhost'
 $env:POSTGRES_PORT = '5432'
 $env:POSTGRES_SSLMODE = 'require'
 python manage.py migrate
 ```
+
+Crear primero la base con el rol propietario. Tras migrar, conceder al rol de ejecución los permisos de operación y las restricciones sobre logs descritas abajo. Para iniciar el servidor, cambiar POSTGRES_USER a nuam_app y POSTGRES_PASSWORD a la clave de ese rol. Configurar MONGODB_URI y MONGODB_DB para almacenar los CSV originales y NUAM_TEST_MONGO_URI para las pruebas. Consultar docs/implementacion-constanza.md para las plantillas y el flujo de confirmación.
 
 En una instalación local sin TLS, se puede usar `POSTGRES_SSLMODE=disable` únicamente para desarrollo. El entorno HTTPS usa configuración separada:
 
@@ -81,7 +83,7 @@ python -m ruff format --check .
 
 PU-01 a PU-08 están en `tests/test_calculo.py`. Las pruebas de acceso incluyen bloqueo, expiración configurada, cambio obligatorio, roles, CSRF, cuenta inactiva e inmutabilidad. Las de calificaciones cubren CRUD con auditoría, unicidad, aislamiento entre corredores, Bolsa de solo lectura, prioridad del ajuste propio, vista previa obligatoria y rollback ante una falla de auditoría.
 
-La suite ya se verificó con PostgreSQL real en esta máquina. En otro entorno, definir las variables anteriores y ejecutar pytest con un usuario de pruebas que pueda crear una base temporal. La prueba del rol restringido requiere además el rol `nuam_app` y su clave en `NUAM_PG_RUNTIME_PASSWORD`; el script local con `-Pruebas` lo configura. Las pruebas no sustituyen el despliegue HTTPS, la integración CSV/MongoDB ni las mediciones de rendimiento que corresponden a las otras ramas.
+La suite ya se verificó con PostgreSQL real en esta máquina. En otro entorno, definir las variables anteriores y ejecutar pytest con un usuario de pruebas que pueda crear una base temporal. La prueba del rol restringido requiere además el rol `nuam_app` y su clave en `NUAM_PG_RUNTIME_PASSWORD`; el script local con `-Pruebas` lo configura. La versión integrada b139dc8 registró 81 pruebas aprobadas el 1 de diciembre de 2026 en PostgreSQL local con MongoDB habilitado. PR-01 verifica 5.000 eventos.
 
 ## Organización y alcance
 
@@ -89,8 +91,8 @@ La suite ya se verificó con PostgreSQL real en esta máquina. En otro entorno, 
 - `calificaciones/`: Mercado, Instrumento, Calificacion y CalificacionFactor; búsqueda, filtros, ingreso con vista previa, modificación y eliminación.
 - `servicios/calculo.py`: aritmética Decimal, cálculo y validación sin depender de Django.
 - `servicios/calificaciones.py`: propiedad, prioridad sobre Bolsa y transacciones con auditoría.
-- `auditoria/models.py` y sus migraciones: base compartida necesaria para guardar los cambios y eventos de seguridad. La pantalla de consulta es trabajo pendiente de auditoría.
-- `cargas/models.py`: contrato de CargaMasiva para las claves foráneas; CSV, MongoDB y su validación quedan para la rama de cargas.
+- `auditoria/models.py` y sus migraciones: base compartida necesaria para guardar los cambios y eventos de seguridad. Las vistas de historial y detalle se filtran por corredora.
+- `cargas/models.py`: seguimiento de cargas CSV, originales en MongoDB, vista previa y confirmación transaccional.
 
 Las templates de calificaciones se cotejaron directamente con el prototipo Figma del informe: listado PC/móvil, ingreso en dos pasos, montos/factores, modificación y eliminación. Se podrá hacer heredar la base interna de la plantilla común cuando Maricel la integre. Copiar, Opciones y Calificación Pendiente se muestran deshabilitados porque el informe deja su lógica sin definir. Ver `docs/cotejo-figma.md`.
 
