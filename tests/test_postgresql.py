@@ -92,13 +92,15 @@ def test_rol_ejecucion_no_puede_alterar_logs():
         runtime.rollback()
 
 
+@pytest.mark.parametrize(
+    "usar_colega", [False, True], ids=["mismo-operador", "dos-operadores"]
+)
 def test_escrituras_concurrentes_se_serializan_y_preservan_auditoria(
-    corredores, datos_evento
+    operadores_mismo_corredor, datos_evento, usar_colega
 ):
-    registro = S.guardar(
-        corredores[0], datos_evento, modo="factores", factores={8: "0.4"}
-    )
-    usuario_id = corredores[0].pk
+    autor, colega = operadores_mismo_corredor
+    segundo = colega if usar_colega else autor
+    registro = S.guardar(autor, datos_evento, modo="factores", factores={8: "0.4"})
     primera_dentro = threading.Event()
     liberar_primera = threading.Event()
     errores = queue.Queue()
@@ -112,7 +114,7 @@ def test_escrituras_concurrentes_se_serializan_y_preservan_auditoria(
                 raise TimeoutError("No se liberó la primera escritura")
         return registrar_real(**kwargs)
 
-    def escribir(valor):
+    def escribir(usuario_id, valor):
         close_old_connections()
         try:
             usuario = get_user_model().objects.get(pk=usuario_id)
@@ -132,8 +134,12 @@ def test_escrituras_concurrentes_se_serializan_y_preservan_auditoria(
         finally:
             connection.close()
 
-    primera = threading.Thread(target=escribir, args=("0.45",), name="nuam-primera")
-    segunda = threading.Thread(target=escribir, args=("0.6",), name="nuam-segunda")
+    primera = threading.Thread(
+        target=escribir, args=(autor.pk, "0.45"), name="nuam-primera"
+    )
+    segunda = threading.Thread(
+        target=escribir, args=(segundo.pk, "0.6"), name="nuam-segunda"
+    )
     with patch(
         "servicios.calificaciones.registrar_cambio", side_effect=registrar_con_pausa
     ):
@@ -173,7 +179,9 @@ def test_escrituras_concurrentes_se_serializan_y_preservan_auditoria(
             registro_id=registro.pk, accion="MODIFICACION"
         ).order_by("id")
     )
-    assert len(cambios) == 2
+    assert [c.usuario_id for c in cambios] == [autor.pk, segundo.pk]
+    assert all(c.corredor_id == autor.corredor_id for c in cambios)
+    assert cambios[0].despues == cambios[1].antes
     assert cambios[0].antes["factores"][0]["factor"] == "0.40000000"
     assert cambios[1].antes["factores"][0]["factor"] == "0.45000000"
     assert cambios[1].despues["factores"][0]["factor"] == "0.60000000"

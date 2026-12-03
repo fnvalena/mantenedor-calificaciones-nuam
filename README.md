@@ -85,6 +85,24 @@ PU-01 a PU-08 están en `tests/test_calculo.py`. Las pruebas de acceso incluyen 
 
 La suite ya se verificó con PostgreSQL real en esta máquina. En otro entorno, definir las variables anteriores y ejecutar pytest con un usuario de pruebas que pueda crear una base temporal. La prueba del rol restringido requiere además el rol `nuam_app` y su clave en `NUAM_PG_RUNTIME_PASSWORD`; el script local con `-Pruebas` lo configura. La versión integrada b139dc8 registró 81 pruebas aprobadas el 1 de diciembre de 2026 en PostgreSQL local con MongoDB habilitado. PR-01 verifica 5.000 eventos.
 
+## Validación del 3 de diciembre de 2026
+
+La suite integrada pasó 83 casos en PostgreSQL local con MongoDB habilitado. La prueba concurrente comprueba el bloqueo de fila y el orden, autor y corredora de dos modificaciones sobre el mismo evento. La prueba de desconexión simula un fallo al leer el CSV original durante la confirmación y comprueba la recuperación sin escrituras parciales ni duplicados.
+
+PR-01 verifica el ingreso de 5.000 eventos en menos de cinco segundos. El desglose de la vista previa se obtiene con `python -m pytest -q -s tests/test_cargas.py::test_pr01_cinco_mil`. Para abrir la conexión antes del cronómetro, configurar `NUAM_TEST_MONGO_URI` y agregar `-p tests.perfil_pr01` al comando. Las mediciones usan el mismo archivo sintético y una base temporal por corrida.
+
+| Condición | Lectura CSV (s) | Validación (s) | Registro SQL (s) | Original Mongo (s) | Otros en previa (s) | Confirmación (s) | Total (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Primer acceso 1 | 0.000025 | 0.145943 | 0.000898 | 0.371308 | 0.022411 | 1.530 | 2.071 |
+| Primer acceso 2 | 0.000048 | 0.199171 | 0.002298 | 0.259012 | 0.116155 | 0.755 | 1.332 |
+| Primer acceso 3 | 0.000038 | 0.218027 | 0.001907 | 0.878094 | 0.120497 | 0.723 | 1.942 |
+| Conexión abierta 1 | 0.000037 | 0.188750 | 0.001613 | 0.360654 | 0.895888 | 0.738 | 2.185 |
+| Conexión abierta 2 | 0.000055 | 0.207313 | 0.001837 | 0.178876 | 0.106041 | 0.683 | 1.178 |
+| Conexión abierta 3 | 0.000028 | 0.189847 | 0.001602 | 0.151757 | 0.109472 | 0.657 | 1.109 |
+| Otro entorno virtual, conexión abierta | 0.000174 | 0.266956 | 0.001804 | 0.821183 | 23.345400 | 1.093 | 25.528 |
+
+Las seis mediciones comparables cumplieron la meta. En otro entorno virtual del mismo equipo, una ejecución adicional tardó 25,528 s. El tiempo residual de la vista previa incluye la preparación del archivo de prueba, el procesamiento de la petición, el renderizado y el trabajo transaccional fuera del INSERT. Ese intento no permite asignar los 23,345 s residuales a un dispositivo o a una consulta concreta. El repositorio Mongo ya conserva el cliente entre cargas del mismo proceso.
+
 ## Organización y alcance
 
 - `cuentas/`: roles y permisos compartidos, autenticación, gestión de cuentas y eventos de seguridad.
