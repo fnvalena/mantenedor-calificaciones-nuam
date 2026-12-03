@@ -1,10 +1,12 @@
 import os
 import time
+from contextlib import contextmanager
 from decimal import Decimal
+from functools import wraps
 from uuid import uuid4
 
 import pytest
-from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.files.uploadedfile import InMemoryUploadedFile, SimpleUploadedFile
 from django.urls import reverse
 from pymongo.errors import AutoReconnect
 
@@ -171,10 +173,76 @@ def test_original_alterado(client, flujo):
     assert not Calificacion.objects.exists()
 
 
-def test_pr01_cinco_mil(client, flujo):
+def test_confirmacion_recupera_original_tras_desconexion(client, flujo, monkeypatch):
+    subir, _ = flujo
+    carga = subir([("0.4", "0.6")]).context["carga"]
+
+    def desconectado(*args):
+        raise AutoReconnect("Interrupción de lectura simulada")
+
+    with monkeypatch.context() as parche:
+        parche.setattr(repositorio_mongo, "recuperar", desconectado)
+        assert confirmar(client, carga).status_code == 302
+    carga.refresh_from_db()
+    assert carga.filas_ok == 0
+    assert not Calificacion.objects.exists()
+    assert not CalificacionFactor.objects.exists()
+    assert not RegistroLog.objects.exists()
+
+    for _ in range(2):
+        assert confirmar(client, carga).status_code == 302
+    carga.refresh_from_db()
+    registro = Calificacion.objects.get(carga=carga)
+    evento = RegistroLog.objects.get(carga=carga)
+    assert carga.filas_ok == 1
+    assert evento.accion == "INGRESO"
+    assert evento.registro_id == registro.pk
+    assert evento.usuario_id == carga.usuario_id
+
+
+@contextmanager
+def medir_previa(monkeypatch):
+    tiempos = {}
+
+    def medir(nombre, funcion):
+        @wraps(funcion)
+        def cronometrar(*args, **kwargs):
+            inicio = time.perf_counter()
+            resultado = funcion(*args, **kwargs)
+            tiempos[nombre] = tiempos.get(nombre, 0) + time.perf_counter() - inicio
+            return resultado
+
+        return cronometrar
+
+    with monkeypatch.context() as parche:
+        parche.setattr(
+            InMemoryUploadedFile,
+            "read",
+            medir("lectura", lambda archivo, *args: archivo.file.read(*args)),
+        )
+        parche.setattr(
+            ValidadorCarga,
+            "leer",
+            staticmethod(medir("validacion", ValidadorCarga.leer)),
+        )
+        parche.setattr(
+            CargaMasiva.objects,
+            "create",
+            medir("registro_sql", CargaMasiva.objects.create),
+        )
+        parche.setattr(
+            repositorio_mongo,
+            "guardar",
+            medir("original_mongo", repositorio_mongo.guardar),
+        )
+        yield tiempos
+
+
+def test_pr01_cinco_mil(client, flujo, monkeypatch):
     subir, _ = flujo
     inicio = time.perf_counter()
-    carga = subir([("0.4", "0.6")] * 5000).context["carga"]
+    with medir_previa(monkeypatch) as etapas:
+        carga = subir([("0.4", "0.6")] * 5000).context["carga"]
     fin_previa = time.perf_counter()
     confirmar(client, carga)
     duracion = time.perf_counter() - inicio
@@ -182,6 +250,9 @@ def test_pr01_cinco_mil(client, flujo):
     print(
         f"PR-01: previa {fin_previa - inicio:.3f} s; confirmación {duracion - (fin_previa - inicio):.3f} s; total {duracion:.3f} s"
     )
+    assert set(etapas) == {"lectura", "validacion", "registro_sql", "original_mongo"}
+    etapas["otros"] = fin_previa - inicio - sum(etapas.values())
+    print("Etapas (s):", " ".join(f"{nombre}={t:.6f}" for nombre, t in etapas.items()))
     assert duracion < 5
 
 
