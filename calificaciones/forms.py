@@ -66,7 +66,7 @@ class BusquedaForm(forms.Form):
             ),
             (
                 "factor_actualizacion",
-                "Factor de Actualización",
+                "Factor actualización",
                 forms.DecimalField(required=False, max_digits=10, decimal_places=8),
             ),
         ]
@@ -149,9 +149,9 @@ class CalificacionForm(forms.ModelForm):
             "instrumento": "Instrumento",
             "fecha_pago": "Fecha Pago",
             "secuencia_evento": "Secuencia Evento",
-            "numero_dividendo": "Dividendo",
-            "valor_historico": "Valor Histórico",
-            "factor_actualizacion": "Factor de Actualización",
+            "numero_dividendo": "Dividendo N°",
+            "valor_historico": "Monto histórico",
+            "factor_actualizacion": "Factor actualización",
             "ejercicio": "Año",
             "descripcion": "Descripción",
         }
